@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader</title>
+<meta name="claude:search" content="A day-trading planner in a dark trading-terminal style for US and Korean stocks. Enter an entry, stop and target to get position size, a risk check and 10,000 Monte Carlo replays of the rest of the session, test whether a win rate is a real edge against random entries, and keep a paper trade journal with stats and an equity curve. Optional CSV price bars drive the simulations and an opening-range breakout check.">
+<style>
+:root{color-scheme:dark;--bg:#06080b;--ln:#1b2633;--dim:#8193a5;--ink:#e2eaf2;--g:#2bff8f;--r:#ff3b62;--a:#ffbd2e;--c:#3fd8f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#0d2a1f 0,transparent 45%),radial-gradient(circle at 100% 100%,#2a0b16 0,transparent 45%);min-height:100vh}
+.num,input,td.num,.big{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--ln)}
+h1{margin:0;font-size:24px;line-height:1.05;color:var(--g);text-shadow:0 0 14px rgba(43,255,143,.5);letter-spacing:.04em}
+h1 b{color:var(--r);text-shadow:0 0 14px rgba(255,59,98,.6)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--dim);border:1px solid var(--ln);border-radius:99px;padding:0 15px;height:40px;font:inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--bg);background:var(--g);border-color:var(--g);box-shadow:0 0 16px rgba(43,255,143,.4);font-weight:600}
+#store{margin-left:auto;color:var(--dim);font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:14px}
+section[hidden]{display:none}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.card{background:linear-gradient(180deg,rgba(16,23,31,.96),rgba(9,13,18,.96));border:1px solid var(--ln);border-radius:8px;padding:14px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media(max-width:900px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+h2{margin:0 0 10px;font-size:15px;color:var(--c);font-weight:600}
+h2 small{color:var(--dim);font-weight:400}
+label{display:block;font-size:13px;color:var(--dim);margin-bottom:8px}
+input,select{display:block;width:100%;margin-top:3px;height:44px;background:#05080b;color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:0 10px;font-size:16px}
+input:focus,select:focus,button:focus-visible,textarea:focus{outline:2px solid var(--c);outline-offset:1px}
+textarea{width:100%;min-height:120px;background:#05080b;color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px;font:13px/1.4 ui-monospace,monospace}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:0 10px}
+.btn{height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--g);background:rgba(43,255,143,.12);color:var(--g);font:inherit;font-weight:600;cursor:pointer}
+.btn.red{border-color:var(--r);color:var(--r);background:rgba(255,59,98,.1)}
+.btn.ghost{border-color:var(--ln);color:var(--dim);background:transparent;font-weight:500}
+.btn:disabled{opacity:.4;cursor:default}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}
+.kpi{border:1px solid var(--ln);border-radius:6px;padding:8px 10px}
+.kpi span{display:block;font-size:12px;color:var(--dim)}
+.big{font-size:23px;font-weight:600;display:block}
+.up{color:var(--g)}.dn{color:var(--r)}.am{color:var(--a)}.dim{color:var(--dim)}
+.bar{height:6px;background:var(--ln);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+ul.chk{list-style:none;margin:8px 0 0;padding:0}ul.chk li{padding:4px 0;font-size:14px}
+canvas{display:block;width:100%}
+.verdict{font-size:30px;font-weight:700;line-height:1.05}
+.verdict.dn{text-shadow:0 0 18px rgba(255,59,98,.6)}.verdict.up{text-shadow:0 0 18px rgba(43,255,143,.6)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:12px;border-bottom:1px solid var(--ln);padding:6px 4px}
+td{padding:6px 4px;border-bottom:1px solid rgba(27,38,51,.7)}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+.read{font-size:14px;margin:10px 0 0;padding:10px;border-left:3px solid var(--c);background:rgba(63,216,242,.06)}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>TRADER<b>//</b>ENGINE</h1>
+  <nav role="tablist">
+    <button role="tab" data-t="plan" aria-selected="true">매매 플랜</button>
+    <button role="tab" data-t="edge" aria-selected="false">엣지 체크</button>
+    <button role="tab" data-t="journal" aria-selected="false">모의 매매 일지</button>
+    <button role="tab" data-t="data" aria-selected="false">가격 데이터</button>
+    <button role="tab" data-t="settings" aria-selected="false">설정</button>
+  </nav>
+  <span id="store">저장: 이 브라우저</span>
+</header>
+<main>
+
+<section id="plan">
+  <div class="grid">
+    <div class="card s4">
+      <h2>트레이드 입력 <small id="mk-label"></small></h2>
+      <div class="row">
+        <label>종목<input id="p-sym" value="TSLA" autocomplete="off" spellcheck="false"></label>
+        <label>방향<select id="p-side"><option value="long">매수 (Long)</option><option value="short">공매도 (Short)</option></select></label>
+      </div>
+      <div class="row">
+        <label>진입가<input id="p-entry" type="number" step="any" inputmode="decimal" value="364.18"></label>
+        <label>손절가<input id="p-stop" type="number" step="any" inputmode="decimal" value="361.25"></label>
+        <label>목표가<input id="p-target" type="number" step="any" inputmode="decimal" value="370.04"></label>
+      </div>
+      <div class="row">
+        <label>장 마감까지 (분)<input id="p-min" type="number" min="1" value="350"></label>
+        <label>하루 변동성 (%)<input id="p-vol" type="number" step="0.1" min="0.1" value="2.5"></label>
+      </div>
+      <p class="note" id="p-volnote"></p>
+      <div class="flex" style="margin-top:10px">
+        <button class="btn" id="p-run">10,000번 시뮬레이션</button>
+        <button class="btn ghost" id="p-now">지금 시각 기준</button>
+        <button class="btn ghost" id="p-book">모의 매수 기록</button>
+      </div>
+    </div>
+    <div class="card s8">
+      <h2>타임머신 <small id="tm-meta"></small></h2>
+      <canvas id="fan" height="300" role="img" aria-label="시뮬레이션 경로 차트"></canvas>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><span>목표 먼저</span><b class="big up" id="tm-t">-</b><div class="bar"><i id="tm-tb" style="background:var(--g)"></i></div></div>
+        <div class="kpi"><span>손절 먼저</span><b class="big dn" id="tm-s">-</b><div class="bar"><i id="tm-sb" style="background:var(--r)"></i></div></div>
+        <div class="kpi"><span>마감까지 둘 다 아님</span><b class="big dim" id="tm-n">-</b><div class="bar"><i id="tm-nb" style="background:var(--dim)"></i></div></div>
+        <div class="kpi"><span>기대값 (95% 구간)</span><b class="big" id="tm-e">-</b><span id="tm-ci" class="num"></span></div>
+      </div>
+      <p class="read" id="tm-read">‘10,000번 시뮬레이션’을 누르면 남은 장을 1만 번 재생해요.</p>
+    </div>
+    <div class="card s4">
+      <h2>포지션 크기</h2>
+      <div class="kpis">
+        <div class="kpi"><span>주식 수</span><b class="big" id="ps-n">-</b></div>
+        <div class="kpi"><span>포지션 금액</span><b class="big" id="ps-v">-</b></div>
+        <div class="kpi"><span>손절 시 손실</span><b class="big dn" id="ps-l">-</b></div>
+        <div class="kpi"><span>손익비</span><b class="big" id="ps-rr">-</b></div>
+      </div>
+      <p class="note" id="ps-why"></p>
+    </div>
+    <div class="card s4">
+      <h2>리스크 검사</h2>
+      <div class="verdict" id="rk-v">-</div>
+      <ul class="chk" id="rk-list"></ul>
+    </div>
+    <div class="card s4">
+      <h2>청산 계획</h2>
+      <ul class="chk" id="ex-list"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="edge" hidden>
+  <div class="grid">
+    <div class="card s4">
+      <h2>전략 입력</h2>
+      <label>단위<select id="e-u"><option value="pct">가격의 %</option><option value="pt">포인트 (매매 플랜 진입가로 % 환산)</option></select></label>
+      <div class="row">
+        <label>목표<input id="e-t" type="number" step="any" value="0.02"></label>
+        <label>손절<input id="e-s" type="number" step="any" value="1.5"></label>
+      </div>
+      <div class="row">
+        <label>비용 (수수료+슬리피지)<input id="e-c" type="number" step="any" value="0.005"></label>
+        <label>주장하는 승률 (%)<input id="e-w" type="number" step="0.1" value="96"></label>
+      </div>
+      <div class="flex"><button class="btn" id="e-coin">판정 + 동전 던지기 기준선</button></div>
+      <p class="note" id="e-coinnote"></p>
+    </div>
+    <div class="card s4">
+      <h2>판정</h2>
+      <div class="verdict" id="e-v">-</div>
+      <canvas id="gauge" height="190" role="img" aria-label="필요 승률 게이지"></canvas>
+      <p class="note" id="e-why"></p>
+    </div>
+    <div class="card s4">
+      <h2>동전 던지기 결과</h2>
+      <div class="kpis">
+        <div class="kpi"><span>무작위 진입 승률</span><b class="big" id="c-w">-</b></div>
+        <div class="kpi"><span>거래당 결과</span><b class="big" id="c-e">-</b></div>
+      </div>
+      <canvas id="coin" height="140" style="margin-top:8px" role="img" aria-label="무작위 진입 누적 결과"></canvas>
+      <p class="note" id="c-why">버튼을 누르면 같은 목표·손절로 무작위 진입했을 때 결과를 보여줘요.</p>
+    </div>
+    <div class="card s12">
+      <h2>목표/손절 조합 비교 <small>무작위 진입 기준이라 플러스가 나와도 우연이에요. 진입 우위 없이 버티는 조합인지만 봐요</small></h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>목표</th><th>손절</th><th>필요 승률</th><th>무작위 승률</th><th>거래당</th><th>판정</th></tr></thead><tbody id="e-grid"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="journal" hidden>
+  <div class="grid">
+    <div class="card s12">
+      <div class="kpis" id="j-kpis"></div>
+      <p class="note" id="j-sample"></p>
+    </div>
+    <div class="card s7">
+      <h2>누적 손익</h2>
+      <canvas id="eq" height="220" role="img" aria-label="누적 손익 차트"></canvas>
+    </div>
+    <div class="card s5">
+      <h2>거래 추가</h2>
+      <div class="row">
+        <label>종목<input id="j-sym" value="TSLA" spellcheck="false"></label>
+        <label>방향<select id="j-side"><option value="long">Long</option><option value="short">Short</option></select></label>
+        <label>수량<input id="j-qty" type="number" min="1" value="10"></label>
+      </div>
+      <div class="row">
+        <label>진입가<input id="j-in" type="number" step="any"></label>
+        <label>손절가<input id="j-stop" type="number" step="any"></label>
+        <label>목표가<input id="j-tgt" type="number" step="any"></label>
+      </div>
+      <label>메모<input id="j-note" placeholder="왜 들어갔는지"></label>
+      <div class="flex"><button class="btn" id="j-add">열린 거래로 추가</button><button class="btn ghost" id="j-copy">CSV 복사</button></div>
+      <p class="note" id="j-msg"></p>
+    </div>
+    <div class="card s12">
+      <h2>거래 목록</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>종목</th><th>방향</th><th>수량</th><th>진입</th><th>손절/목표</th><th>청산</th><th>손익</th><th>R</th><th>메모</th><th></th></tr></thead><tbody id="j-rows"></tbody></table></div>
+      <p class="note">청산가를 넣고 청산을 누르면 손익과 R(처음 정한 위험 대비 배수)이 계산돼요.</p>
+    </div>
+  </div>
+</section>
+
+<section id="data" hidden>
+  <div class="grid">
+    <div class="card s7">
+      <h2>가격 데이터 (CSV)</h2>
+      <p class="note" style="margin-top:0">TradingView, Yahoo Finance, 증권사 HTS에서 받은 1분봉 또는 5분봉 CSV를 끌어다 놓거나 붙여 넣으세요. 날짜/시간, Open, High, Low, Close 열이 필요하고 Volume은 있으면 써요. 시간은 거래소 현지 시각이어야 해요.</p>
+      <input type="file" id="d-file" accept=".csv,text/csv,text/plain" style="height:auto;padding:10px">
+      <textarea id="d-text" placeholder="Datetime,Open,High,Low,Close,Volume&#10;2026-12-15 09:30,360.1,361.0,359.8,360.7,120000"></textarea>
+      <div class="flex" style="margin-top:8px"><button class="btn" id="d-load">불러오기</button><button class="btn ghost" id="d-clear">지우기</button></div>
+      <p class="note" id="d-status">불러온 데이터 없음. 지금은 변동성 가정으로 시뮬레이션해요.</p>
+    </div>
+    <div class="card s5">
+      <h2>시가 범위 돌파 <small>마지막 거래일</small></h2>
+      <div class="row">
+        <label>시가 범위 (분)<input id="d-or" type="number" min="1" value="15"></label>
+        <label>확인 봉 (분)<input id="d-candle" type="number" min="1" value="5"></label>
+      </div>
+      <ul class="chk" id="d-orb"><li class="dim">데이터를 불러오면 보여요.</li></ul>
+      <button class="btn ghost" id="d-use" disabled>이 신호로 매매 플랜 채우기</button>
+    </div>
+  </div>
+</section>
+
+<section id="settings" hidden>
+  <div class="grid">
+    <div class="card s6">
+      <h2>시장과 계좌</h2>
+      <label>시장<select id="s-mkt"><option value="US">미국 (뉴욕 09:30-16:00, 달러)</option><option value="KR">한국 (서울 09:00-15:30, 원)</option></select></label>
+      <div class="row">
+        <label>계좌 금액<input id="s-acct" type="number" min="0" value="25000"></label>
+        <label>1회 위험 (%)<input id="s-risk" type="number" step="0.1" min="0" value="1"></label>
+        <label>최대 비중 (%)<input id="s-cap" type="number" min="0" value="25"></label>
+      </div>
+    </div>
+    <div class="card s6">
+      <h2>리스크 규칙</h2>
+      <div class="row">
+        <label>일일 손실 한도 (%)<input id="s-day" type="number" step="0.1" min="0" value="3"></label>
+        <label>최대 동시 포지션<input id="s-maxpos" type="number" min="1" value="3"></label>
+        <label>최소 손익비<input id="s-rr" type="number" step="0.1" min="0" value="1.5"></label>
+      </div>
+      <div class="row">
+        <label>개장 후 진입 금지 (분)<input id="s-open" type="number" min="0" value="15"></label>
+        <label>마감 전 신규 금지 (분)<input id="s-close" type="number" min="0" value="30"></label>
+      </div>
+      <p class="note">규칙은 매매 플랜의 리스크 검사와 모의 매매 기록에 바로 적용돼요.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = id => parseFloat($(id).value);
+const cls = v => v > 0 ? "up" : v < 0 ? "dn" : "dim";
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const today = () => ymd(new Date());
+
+// ---------- markets
+const MK = {US: {tz: "America/New_York", open: 570, close: 960, cur: "$", dec: 2, name: "미국"}, KR: {tz: "Asia/Seoul", open: 540, close: 930, cur: "₩", dec: 0, name: "한국"}};
+const mk = () => MK[$("s-mkt").value] || MK.US;
+const sessionMin = () => mk().close - mk().open;
+const f2 = (v, d = 2) => v == null || !isFinite(v) ? "-" : Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const px = v => f2(v, mk().dec === 0 && Math.abs(v) >= 1000 ? 0 : 2);
+const money = v => !isFinite(v) ? "-" : (v < 0 ? "-" : "") + mk().cur + f2(Math.abs(v), mk().dec);
+function exchangeMinuteNow() {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {timeZone: mk().tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23", weekday: "short"}).formatToParts(new Date());
+    const g = t => parts.find(p => p.type === t)?.value;
+    return {m: +g("hour") * 60 + +g("minute"), weekend: ["Sat", "Sun"].includes(g("weekday"))};
+  } catch { return null; }
+}
+
+// ---------- tabs
+const TABS = ["plan", "edge", "journal", "data", "settings"];
+const tabs = [...document.querySelectorAll("nav button")];
+function show(t) { tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.t === t)); TABS.forEach(s => $(s).hidden = s !== t); requestAnimationFrame(() => { redraw(); if (t === "journal") renderJournal(); }); }
+tabs.forEach(b => b.addEventListener("click", () => { show(b.dataset.t); try { history.replaceState(null, "", "#" + b.dataset.t); } catch {} }));
+
+// ---------- remembered inputs (one viewer's convenience)
+const KEEP = ["p-sym","p-side","p-entry","p-stop","p-target","p-min","p-vol","e-u","e-t","e-s","e-c","e-w","d-or","d-candle","s-mkt","s-acct","s-risk","s-cap","s-day","s-maxpos","s-rr","s-open","s-close"];
+try { const s = JSON.parse(localStorage.getItem("trader.inputs") || "{}"); KEEP.forEach(k => { if (s[k] != null && $(k)) $(k).value = s[k]; }); } catch {}
+const saveInputs = () => { try { localStorage.setItem("trader.inputs", JSON.stringify(Object.fromEntries(KEEP.map(k => [k, $(k).value])))); } catch {} };
+const rules = () => ({acct: num("s-acct") || 0, risk: num("s-risk") || 0, cap: num("s-cap") || 0, day: num("s-day") || 0, maxpos: num("s-maxpos") || 1, rr: num("s-rr") || 0, open: num("s-open") || 0, close: num("s-close") || 0});
+
+// ---------- rng
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- price data
+let bars = [], barMin = 1, slots = null; // slots[k] = demeaned log returns observed at bar-slot k of the session
+function parseCSV(txt) {
+  const lines = txt.trim().split(/\r?\n/).filter(l => l.trim());
+  if (lines.length < 3) throw new Error("행이 너무 적어요");
+  const sep = [",", ";", "\t"].sort((a, b) => lines[0].split(b).length - lines[0].split(a).length)[0];
+  const head = lines[0].split(sep).map(h => h.trim().toLowerCase().replace(/["']/g, ""));
+  const ix = names => head.findIndex(h => names.some(x => h === x || h.startsWith(x)));
+  const it = ix(["datetime", "timestamp", "date", "time", "일시", "날짜"]);
+  const itime = head.findIndex((h, i) => i !== it && (h === "time" || h === "시간"));
+  const io = ix(["open", "시가"]), ih = ix(["high", "고가"]), il = ix(["low", "저가"]), ic = ix(["close", "종가", "현재가"]), iv = ix(["volume", "vol", "거래량"]);
+  if ([it, io, ih, il, ic].some(i => i < 0)) throw new Error("날짜, Open, High, Low, Close 열을 찾지 못했어요");
+  const out = [];
+  for (const ln of lines.slice(1)) {
+    const c = ln.split(sep).map(x => x.trim().replace(/["']/g, ""));
+    let raw = c[it] + (itime >= 0 ? " " + c[itime] : "");
+    let t;
+    if (/^\d{10}$/.test(raw)) t = new Date(+raw * 1000); else if (/^\d{13}$/.test(raw)) t = new Date(+raw);
+    else { raw = raw.replace(/(\d{4})[./](\d{2})[./](\d{2})/, "$1-$2-$3").replace(/([+-]\d{2}:?\d{2}|Z)$/, ""); t = new Date(raw.replace(" ", "T")); }
+    const n = k => parseFloat(String(c[k] ?? "").replace(/,/g, ""));
+    const o = n(io), h = n(ih), l = n(il), cl = n(ic), v = iv >= 0 ? n(iv) : NaN;
+    if (isNaN(t) || ![o, h, l, cl].every(isFinite)) continue;
+    out.push({t, day: ymd(t), m: t.getHours() * 60 + t.getMinutes(), o, h, l, c: cl, v: isFinite(v) ? v : null});
+  }
+  out.sort((a, b) => a.t - b.t);
+  if (out.length < 20) throw new Error("읽을 수 있는 행이 20개보다 적어요");
+  return out;
+}
+function setBars(b) {
+  const M = mk();
+  const inSession = b.filter(x => x.m >= M.open && x.m < M.close);
+  if (inSession.length < 20) throw new Error(`정규장(${M.name} 시장) 시간의 봉이 거의 없어요. 설정에서 시장을 확인하거나, 시간이 거래소 현지 시각인지 확인해 주세요`);
+  bars = inSession;
+  const gaps = []; for (let i = 1; i < Math.min(bars.length, 400); i++) if (bars[i].day === bars[i - 1].day) gaps.push((bars[i].t - bars[i - 1].t) / 60000);
+  gaps.sort((a, c) => a - c); barMin = gaps.length ? Math.max(1, Math.round(gaps[gaps.length >> 1])) : 1;
+  const nSlots = Math.ceil(sessionMin() / barMin);
+  slots = Array.from({length: nSlots}, () => []);
+  for (let i = 1; i < bars.length; i++) {
+    if (bars[i].day !== bars[i - 1].day) continue;
+    const k = Math.floor((bars[i].m - M.open) / barMin), r = Math.log(bars[i].c / bars[i - 1].c);
+    if (k >= 0 && k < nSlots && isFinite(r)) slots[k].push(r);
+  }
+  // remove time-of-day drift (+-2 slots), keep the spread
+  const means = slots.map((_, k) => { const w = slots.slice(Math.max(0, k - 2), k + 3).flat(); return w.length ? w.reduce((a, c) => a + c, 0) / w.length : 0; });
+  slots = slots.map((s, k) => s.map(x => x - means[k]));
+  const days = [...new Set(bars.map(x => x.day))];
+  const skipped = b.length - bars.length;
+  $("d-status").textContent = `${bars.length.toLocaleString()}개 봉, ${days.length}일, ${barMin}분봉으로 읽었어요${skipped ? ` (장외 시간 ${skipped.toLocaleString()}개 제외)` : ""}. 시뮬레이션은 이 데이터의 시간대별 실제 움직임을 써요.`;
+  orb(); notes();
+}
+function load(t) { try { setBars(parseCSV(t)); } catch (err) { $("d-status").textContent = "읽지 못했어요: " + err.message; } }
+function clearData() { bars = []; slots = null; orbSig = null; $("d-text").value = ""; $("d-status").textContent = "불러온 데이터 없음. 지금은 변동성 가정으로 시뮬레이션해요."; $("d-orb").innerHTML = '<li class="dim">데이터를 불러오면 보여요.</li>'; $("d-use").disabled = true; notes(); }
+$("d-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) f.text().then(t => { $("d-text").value = t.slice(0, 100000); load(t); }); });
+$("d-load").addEventListener("click", () => load($("d-text").value));
+$("d-clear").addEventListener("click", clearData);
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer?.files?.[0]; if (f) { show("data"); f.text().then(t => { $("d-text").value = t.slice(0, 100000); load(t); }); } });
+function notes() {
+  const days = bars.length ? new Set(bars.map(x => x.day)).size : 0;
+  $("p-volnote").textContent = slots ? `가격 데이터 ${days}일치(${barMin}분봉)의 시간대별 실제 움직임으로 시뮬레이션해요. 변동성 입력은 쓰지 않아요.`
+    : "하루 변동성(일중 표준편차)을 가정하고, 개장 직후 크고 점심에 잦아드는 시간대별 패턴을 반영해요. 가격 데이터 탭에 CSV를 넣으면 실제 움직임을 써요.";
+  $("e-coinnote").textContent = slots ? `무작위 진입은 불러온 ${days}일치 데이터에서 하루 한 번, 무작위 시점과 방향으로 해요.` : "무작위 진입은 변동성 가정으로 60일 × 20회 해요. 가격 데이터가 있으면 그 데이터로 해요.";
+  $("mk-label").textContent = `${mk().name} 시장 · ${mk().cur}`;
+}
+
+// ---------- opening-range breakout on the last session (completed candles, VWAP + volume confirmation, no look-ahead)
+let orbSig = null;
+function orb() {
+  if (!bars.length) return;
+  const last = bars[bars.length - 1].day, day = bars.filter(b => b.day === last), M = mk();
+  const orMin = Math.max(1, num("d-or") || 15), cMin = Math.max(barMin, num("d-candle") || 5);
+  const orEnd = M.open + orMin, inOR = day.filter(b => b.m < orEnd);
+  if (!inOR.length) { $("d-orb").innerHTML = '<li class="dim">마지막 거래일에 시가 범위 구간 봉이 없어요.</li>'; return; }
+  const hi = Math.max(...inOR.map(b => b.h)), lo = Math.min(...inOR.map(b => b.l));
+  const cand = new Map();
+  for (const b of day) {
+    const k = Math.floor((b.m - M.open) / cMin), w = b.v ?? 1, tp = (b.h + b.l + b.c) / 3, c = cand.get(k);
+    if (!c) cand.set(k, {k, h: b.h, l: b.l, c: b.c, v: b.v ?? 0, n: 1, pv: tp * w, vv: w});
+    else { c.h = Math.max(c.h, b.h); c.l = Math.min(c.l, b.l); c.c = b.c; c.v += b.v ?? 0; c.n++; c.pv += tp * w; c.vv += w; }
+  }
+  const need = Math.max(1, Math.round(cMin / barMin)), list = [...cand.values()].sort((a, b) => a.k - b.k);
+  const lastBarEnd = day[day.length - 1].m + barMin, hasVol = day.some(b => b.v);
+  let cumPV = 0, cumV = 0; const seen = []; orbSig = null;
+  for (const c of list) {
+    cumPV += c.pv; cumV += c.vv;
+    const closeM = M.open + (c.k + 1) * cMin;
+    if (closeM > lastBarEnd || c.n < need) break; // still forming
+    if (closeM <= orEnd) { seen.push(c.v); continue; }
+    const vw = cumPV / cumV, med = seen.length ? [...seen].sort((a, b) => a - b)[seen.length >> 1] : 0;
+    const volOk = !hasVol || c.v >= med; seen.push(c.v);
+    if (c.c > hi && c.c > vw && volOk) { orbSig = {side: "long", price: c.c, stop: lo, closeM, vw}; break; }
+    if (c.c < lo && c.c < vw && volOk) { orbSig = {side: "short", price: c.c, stop: hi, closeM, vw}; break; }
+  }
+  const hm = m => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+  $("d-orb").innerHTML = `<li>${esc(last)} 시가 범위 <b class="num">${px(lo)} - ${px(hi)}</b> (${hm(M.open)}-${hm(orEnd)})</li>` + (orbSig
+    ? `<li class="${orbSig.side === "long" ? "up" : "dn"}">${hm(orbSig.closeM)}에 마감한 ${cMin}분봉이 범위 ${orbSig.side === "long" ? "위" : "아래"} <b class="num">${px(orbSig.price)}</b>에서 끝났어요 (VWAP ${px(orbSig.vw)}${hasVol ? ", 거래량 확인" : ", 거래량 열 없음"}). 손절 <span class="num">${px(orbSig.stop)}</span>.</li>`
+    : `<li class="dim">아직 범위 밖에서 확인된 ${cMin}분봉이 없어요. 기다리는 중.</li>`);
+  $("d-use").disabled = !orbSig;
+}
+["d-or", "d-candle"].forEach(id => $(id).addEventListener("change", () => { saveInputs(); orb(); }));
+$("d-use").addEventListener("click", () => {
+  if (!orbSig) return;
+  const e = orbSig.price, s = orbSig.stop, risk = Math.abs(e - s), sign = orbSig.side === "long" ? 1 : -1;
+  $("p-side").value = orbSig.side; $("p-entry").value = +e.toFixed(4); $("p-stop").value = +s.toFixed(4); $("p-target").value = +(e + sign * 2 * risk).toFixed(4);
+  $("p-min").value = Math.max(1, mk().close - orbSig.closeM);
+  show("plan"); plan(); runTM();
+});
+
+// ---------- plan, sizing, risk
+function readPlan() {
+  return {sym: $("p-sym").value.trim().toUpperCase() || "-", side: $("p-side").value, e: num("p-entry"), s: num("p-stop"), t: num("p-target"),
+    min: Math.min(sessionMin(), Math.max(1, Math.round(num("p-min") || 1))), ...rules()};
+}
+function sizeOf(P) {
+  const per = Math.abs(P.e - P.s), byRisk = per > 0 ? Math.floor(P.acct * P.risk / 100 / per) : 0, byCap = P.e > 0 ? Math.floor(P.acct * P.cap / 100 / P.e) : 0;
+  return {per, byRisk, byCap, n: Math.max(0, Math.min(byRisk, byCap))};
+}
+function plan() {
+  saveInputs(); notes();
+  const P = readPlan(), long = P.side === "long", {per, byRisk, byCap, n} = sizeOf(P);
+  const valid = P.e > 0 && P.s > 0 && P.t > 0, wrongSide = long ? !(P.s < P.e && P.t > P.e) : !(P.s > P.e && P.t < P.e);
+  const rr = per > 0 ? Math.abs(P.t - P.e) / per : NaN;
+  $("ps-n").textContent = valid ? n.toLocaleString() + "주" : "-"; $("ps-v").textContent = valid ? money(n * P.e) : "-"; $("ps-l").textContent = valid ? money(-n * per) : "-";
+  $("ps-rr").textContent = isFinite(rr) ? "1 : " + f2(rr) : "-"; $("ps-rr").className = "big " + (rr >= P.rr ? "up" : "dn");
+  $("ps-why").textContent = !valid ? "진입가, 손절가, 목표가를 넣어 주세요." : byCap < byRisk ? `최대 비중 ${P.cap}% 한도 때문에 줄였어요. 위험 기준으로는 ${byRisk.toLocaleString()}주예요.` : `손절되면 계좌의 ${P.risk}%(${money(P.acct * P.risk / 100)})만 잃도록 맞췄어요.`;
+  const dayPnl = todayPnl(), limit = P.acct * P.day / 100, open = openCount(), now = exchangeMinuteNow(), M = mk();
+  const checks = [
+    [valid && !wrongSide, !valid ? "가격을 모두 넣어 주세요" : wrongSide ? `${long ? "매수" : "공매도"}라면 손절은 진입가 ${long ? "아래" : "위"}, 목표는 ${long ? "위" : "아래"}여야 해요` : "손절과 목표 방향이 맞아요"],
+    [n > 0, n > 0 ? `손절 시 손실 ${money(n * per)} (계좌의 ${f2(n * per / P.acct * 100, 2)}%)` : "살 수 있는 수량이 0주예요. 손절이 너무 멀거나 계좌가 작아요"],
+    [rr >= P.rr, `손익비 1:${f2(rr)} ${rr >= P.rr ? `(최소 ${P.rr} 이상)` : `는 최소 ${P.rr}보다 낮아요`}`],
+    [-dayPnl < limit, -dayPnl < limit ? `오늘 실현 손익 ${money(dayPnl)}, 일일 손실 한도 ${money(-limit)}까지 여유 있어요` : `오늘 일일 손실 한도(${P.day}%)에 도달했어요. 오늘은 그만`],
+    [open < P.maxpos, `열린 포지션 ${open}개 (최대 ${P.maxpos}개)`],
+  ];
+  if (now && !now.weekend && now.m >= M.open && now.m < M.close) {
+    if (now.m < M.open + P.open) checks.push([false, `개장 후 ${P.open}분은 진입하지 않아요`]);
+    else if (now.m > M.close - P.close) checks.push([false, `마감 ${P.close}분 전부터는 신규 진입하지 않아요`]);
+    else checks.push([true, `장중 진입 가능 시간이에요 (${M.name} 현지 기준)`]);
+  } else checks.push([true, `${M.name} 시장은 지금 닫혀 있어요. 다음 장 계획으로 봐요`]);
+  const ok = checks.every(c => c[0]);
+  $("rk-v").textContent = ok ? "통과" : "차단"; $("rk-v").className = "verdict " + (ok ? "up" : "dn");
+  $("rk-list").innerHTML = checks.map(([g, t]) => `<li class="${g ? "up" : "dn"}">${g ? "✓" : "✕"} ${esc(t)}</li>`).join("");
+  const sign = long ? 1 : -1, t1 = P.e + sign * per, flat = M.close - 5;
+  $("ex-list").innerHTML = valid && !wrongSide ? [
+    `진입 <b class="num">${px(P.e)}</b> · 손절 <b class="num dn">${px(P.s)}</b> · 목표 <b class="num up">${px(P.t)}</b>`,
+    `1R <span class="num">${px(t1)}</span>에서 절반 청산하고 손절을 본전 <span class="num">${px(P.e)}</span>으로 올려요`,
+    `나머지는 <span class="num">${px(P.t)}</span>에서 청산하거나, 5분봉이 VWAP 반대쪽에서 마감하면 청산해요`,
+    `${String(Math.floor(flat / 60)).padStart(2, "0")}:${String(flat % 60).padStart(2, "0")}(${M.name} 현지)까지 둘 다 안 닿으면 전부 정리해요`,
+  ].map(x => `<li>${x}</li>`).join("") : '<li class="dim">가격을 맞게 넣으면 보여요.</li>';
+  return {P, n, ok, valid: valid && !wrongSide};
+}
+$("p-now").addEventListener("click", () => {
+  const now = exchangeMinuteNow(), M = mk();
+  $("p-min").value = now && !now.weekend && now.m >= M.open && now.m < M.close ? M.close - now.m : sessionMin() - 15;
+  plan(); runTM();
+});
+
+// ---------- time machine
+let tm = null;
+function profile(n) { const out = []; for (let i = 0; i < n; i++) { const x = i / Math.max(1, n - 1); out.push(0.7 + 1.6 * Math.exp(-x * 12) + 0.5 * x ** 3); } const ms = Math.sqrt(out.reduce((a, c) => a + c * c, 0) / n); return out.map(v => v / ms); }
+function runTM() {
+  const {P, valid} = plan(); const long = P.side === "long";
+  if (!valid) { tm = null; drawFan(); $("tm-read").textContent = "가격 입력을 먼저 확인해 주세요."; return; }
+  const N = 10000, step = slots ? barMin : 1, steps = Math.max(1, Math.round(P.min / step)), startSlot = Math.max(0, Math.round((sessionMin() - P.min) / step));
+  seed = 7;
+  let sigmaSlot = null;
+  if (!slots) { const prof = profile(sessionMin()), base = (num("p-vol") || 2.5) / 100 / Math.sqrt(sessionMin()); sigmaSlot = prof.map(p => p * base); }
+  const nonEmpty = slots ? slots.map((s, k) => s.length ? k : -1).filter(k => k >= 0) : null;
+  const near = new Map();
+  const pick = k => { k = Math.min(slots.length - 1, Math.max(0, k)); let s = slots[k]; if (!s.length) { if (!near.has(k)) near.set(k, nonEmpty.reduce((b, c) => Math.abs(c - k) < Math.abs(b - k) ? c : b, nonEmpty[0])); s = slots[near.get(k)]; } return s[(rnd() * s.length) | 0]; };
+  const keepEvery = Math.max(1, Math.floor(steps / 80)), cols = Math.floor(steps / keepEvery) + 1;
+  const samples = [], fan = Array.from({length: cols}, () => []), out = new Float64Array(N), tSum = [], sSum = [];
+  let tf = 0, sf = 0;
+  const risk = Math.abs(P.e - P.s), rew = Math.abs(P.t - P.e);
+  for (let i = 0; i < N; i++) {
+    let p = P.e, done = 0; const keepF = i % 10 === 0, row = i % 84 === 0 ? [p] : null;
+    if (keepF) fan[0].push(p);
+    for (let t = 0; t < steps; t++) {
+      const k = startSlot + t;
+      p *= Math.exp(slots ? pick(k + ((rnd() * 5) | 0) - 2) : gauss() * sigmaSlot[Math.min(sigmaSlot.length - 1, k)]);
+      if (!done) { if (long ? p <= P.s : p >= P.s) { done = -1; sSum.push(t + 1); } else if (long ? p >= P.t : p <= P.t) { done = 1; tSum.push(t + 1); } }
+      if ((t + 1) % keepEvery === 0) { const col = (t + 1) / keepEvery; if (row) row.push(p); if (keepF && fan[col]) fan[col].push(p); }
+    }
+    if (row) samples.push(row);
+    if (done === 1) { tf++; out[i] = rew / risk; } else if (done === -1) { sf++; out[i] = -1; } else out[i] = (p - P.e) / risk * (long ? 1 : -1);
+  }
+  const mean = out.reduce((a, c) => a + c, 0) / N, sd = Math.sqrt(out.reduce((a, c) => a + (c - mean) ** 2, 0) / (N - 1)), se = sd / Math.sqrt(N);
+  const q = (arr, k) => { const s = Float64Array.from(arr).sort(); return s[Math.floor(k * (s.length - 1))]; };
+  const med = a => a.length ? q(a, .5) * step : null;
+  tm = {P, N, tf: tf / N * 100, sf: sf / N * 100, nf: (N - tf - sf) / N * 100, er: mean, lo: mean - 1.96 * se, hi: mean + 1.96 * se, samples,
+    fan: [.05, .5, .95].map(k => fan.filter(c => c.length).map(c => q(c, k))), need: risk / (risk + rew) * 100,
+    dec: tf + sf ? tf / (tf + sf) * 100 : null, mt: med(tSum), ms: med(sSum)};
+  [["tm-t", "tm-tb", tm.tf], ["tm-s", "tm-sb", tm.sf], ["tm-n", "tm-nb", tm.nf]].forEach(([a, b, v]) => { $(a).textContent = f2(v, 1) + "%"; $(b).style.width = v + "%"; });
+  $("tm-e").textContent = (tm.er >= 0 ? "+" : "") + f2(tm.er) + "R"; $("tm-e").className = "big " + cls(tm.er);
+  $("tm-ci").textContent = `${f2(tm.lo)} ~ ${f2(tm.hi)}R`;
+  $("tm-meta").textContent = `${P.sym} · 10,000번 · 마감까지 ${P.min}분 · ${slots ? "실제 데이터 기반" : "변동성 " + $("p-vol").value + "% 가정"}`;
+  let read = `손익분기에는 결판난 경우 중 목표 먼저가 ${f2(tm.need, 1)}% 필요하고, 시뮬레이션은 ${tm.dec == null ? "-" : f2(tm.dec, 1) + "%"}예요.`;
+  if (tm.mt) read += ` 목표까지 보통 ${Math.round(tm.mt)}분, 손절까지 ${tm.ms ? Math.round(tm.ms) + "분" : "-"} 걸려요.`;
+  if (tm.nf >= 60) read += " 대부분 마감까지 아무 데도 안 닿아요. 남은 시간에 비해 목표가 너무 멀어요.";
+  else if (tm.hi <= 0) read += " 기대값이 확실히 마이너스예요. 이 청산 조합 자체가 손해 구조예요(DEAD EDGE).";
+  else read += " 방향성을 빼고 계산하므로 청산 조합만으로는 기대값이 0 근처가 정상이에요. 수익은 진입의 우위에서 나와야 해요.";
+  $("tm-read").textContent = read;
+  drawFan();
+}
+$("p-run").addEventListener("click", runTM);
+document.querySelectorAll("#plan input, #plan select").forEach(el => el.addEventListener("input", plan));
+document.querySelectorAll("#settings input").forEach(el => el.addEventListener("input", () => { saveInputs(); plan(); renderJournal(); }));
+$("s-mkt").addEventListener("change", () => { saveInputs(); if (bars.length) clearData(); notes(); plan(); renderJournal(); });
+
+// ---------- canvas helpers
+function setup(cv) { const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute("height"); cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px"; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = "12px ui-monospace, monospace"; return [g, w, h]; }
+function line(g, pts, col, wd = 1.2, blur = 8, a = 1) { g.save(); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = wd; g.shadowColor = col; g.shadowBlur = blur; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); }
+function drawFan() {
+  const cv = $("fan"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  if (!tm) { g.fillStyle = "#8193a5"; g.fillText("시뮬레이션을 실행하면 경로가 그려져요.", 10, 24); return; }
+  const {P} = tm, all = tm.samples.flat().concat([P.t, P.s]), lo = Math.min(...all), hi = Math.max(...all), R = 70, len = tm.samples[0].length;
+  const X = i => 6 + (w - R - 6) * i / Math.max(1, len - 1), Y = v => 10 + (h - 30) * (1 - (v - lo) / (hi - lo || 1));
+  for (let i = 0; i <= 4; i++) { const y = 10 + (h - 30) * i / 4; g.strokeStyle = "#141d27"; g.beginPath(); g.moveTo(6, y); g.lineTo(w - R, y); g.stroke(); g.fillStyle = "#8193a5"; g.fillText(px(hi - (hi - lo) * i / 4), w - R + 4, y + 4); }
+  const long = P.side === "long";
+  tm.samples.forEach(p => { const up = long ? p[p.length - 1] >= P.e : p[p.length - 1] <= P.e; line(g, p.map((v, i) => [X(i), Y(v)]), up ? "#3fd8f2" : "#ff3b62", .7, 4, .25); });
+  const [p5, p50, p95] = tm.fan, FX = i => 6 + (w - R - 6) * i / Math.max(1, p50.length - 1);
+  g.fillStyle = "rgba(160,140,255,.1)"; g.beginPath(); p95.forEach((v, i) => i ? g.lineTo(FX(i), Y(v)) : g.moveTo(FX(i), Y(v))); for (let i = p5.length - 1; i >= 0; i--) g.lineTo(FX(i), Y(p5[i])); g.fill();
+  line(g, p50.map((v, i) => [FX(i), Y(v)]), "#ffffff", 1.6, 10);
+  [[P.t, "#2bff8f", "목표"], [P.s, "#ff3b62", "손절"], [P.e, "#ffbd2e", "진입"]].forEach(([v, c, t]) => { g.save(); g.setLineDash([5, 4]); line(g, [[6, Y(v)], [w - R, Y(v)]], c, 1, 10); g.restore(); g.fillStyle = c; g.fillText(`${t} ${px(v)}`, 10, Math.max(12, Y(v) - 5)); });
+  g.fillStyle = "#8193a5"; g.fillText("지금", 6, h - 4); g.fillText("장 마감", w - R - 52, h - 4);
+}
+
+// ---------- edge check
+function edgeInputs() {
+  const T = num("e-t"), S = num("e-s"), C = num("e-c") || 0, W = num("e-w"), pts = $("e-u").value === "pt", base = num("p-entry") || 100, k = pts ? 100 / base : 1;
+  return {T, S, C, W, pts, base, Tp: T * k, Sp: S * k, Cp: C * k};
+}
+function edge() {
+  saveInputs();
+  const {T, S, C, W, pts} = edgeInputs();
+  if (!(T > 0 && S > 0 && W >= 0 && W <= 100)) { $("e-v").textContent = "-"; $("e-why").textContent = "목표, 손절, 승률(0-100)을 확인해 주세요."; return null; }
+  const need = (S + C) / (T + S) * 100, exp = W / 100 * T - (1 - W / 100) * S - C, dead = !(exp > 0), u = pts ? "포인트" : "%";
+  $("e-v").textContent = dead ? "DEAD EDGE" : "EDGE"; $("e-v").className = "verdict " + (dead ? "dn" : "up");
+  $("e-why").innerHTML = `승률 <b class="up num">${f2(W, 1)}%</b>, 손익분기 승률 <b class="dn num">${need >= 100 ? "100% 초과" : f2(need, 1) + "%"}</b>. 거래당 기대값 <b class="num ${cls(exp)}">${f2(exp, 3)}${u}</b>. 손실 한 번을 메우려면 이익 <b class="num">${T - C > 0 ? f2((S + C) / (T - C), 1) + "번" : "무한히"}</b>이 필요해요.`;
+  drawGauge(W, Math.min(100, need));
+  return {need};
+}
+function drawGauge(win, need) {
+  const cv = $("gauge"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  const lo = Math.max(0, Math.floor(Math.min(win, need) / 10) * 10 - 10), A = x => Math.PI + (Math.min(100, Math.max(lo, x)) - lo) / (100 - lo || 1) * Math.PI;
+  const cx = w / 2, cy = h - 24, R = Math.max(20, Math.min(w / 2 - 24, h - 50));
+  g.lineWidth = 12; g.strokeStyle = "#1b2633"; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+  g.save(); g.strokeStyle = "#2bff8f"; g.shadowColor = "#2bff8f"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, Math.PI, A(Math.min(win, need))); g.stroke(); g.restore();
+  g.save(); g.strokeStyle = "#ff3b62"; g.shadowColor = "#ff3b62"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, A(need), 2 * Math.PI); g.stroke(); g.restore();
+  const a = A(win); line(g, [[cx, cy], [cx + Math.cos(a) * (R - 18), cy + Math.sin(a) * (R - 18)]], "#fff", 2, 10);
+  g.fillStyle = "#8193a5"; g.fillText(String(lo), cx - R - 6, cy + 18); g.fillText("100", cx + R - 12, cy + 18);
+  g.font = "bold 17px ui-monospace, monospace"; g.fillStyle = "#2bff8f"; g.fillText("이김 " + f2(win, 1) + "%", 4, 20); g.fillStyle = "#ff3b62"; const t = "필요 " + f2(need, 1) + "%"; g.fillText(t, w - 4 - g.measureText(t).width, 20);
+}
+function coinRun(Tpct, Spct, Cpct, runs = 20) {
+  seed = 11; const res = [];
+  const days = bars.length ? Object.values(bars.reduce((m, b) => ((m[b.day] ||= []).push(b), m), {})) : null;
+  const sm = sessionMin(), prof = profile(sm), base = (num("p-vol") || 2.5) / 100 / Math.sqrt(sm);
+  for (let r = 0; r < runs; r++) {
+    const nS = days ? days.length : 60;
+    for (let d = 0; d < nS; d++) {
+      const s = rnd() < .5 ? 1 : -1; let o = null;
+      if (days) {
+        const day = days[d]; if (day.length < 5) continue;
+        const i = (rnd() * (day.length - 2)) | 0, e = day[i].c, tg = e * (1 + s * Tpct / 100), st = e * (1 - s * Spct / 100);
+        for (let j = i + 1; j < day.length; j++) { const b = day[j]; if (s === 1 ? b.l <= st : b.h >= st) { o = -Spct; break; } if (s === 1 ? b.h >= tg : b.l <= tg) { o = Tpct; break; } }
+        if (o == null) o = (day[day.length - 1].c / e - 1) * 100 * s;
+      } else {
+        const start = (rnd() * (sm - 10)) | 0; let lp = 0;
+        for (let t = start; t < sm; t++) { lp += gauss() * base * prof[t]; const pct = (Math.exp(lp) - 1) * 100 * s; if (pct <= -Spct) { o = -Spct; break; } if (pct >= Tpct) { o = Tpct; break; } }
+        if (o == null) o = (Math.exp(lp) - 1) * 100 * s;
+      }
+      res.push(o - Cpct);
+    }
+  }
+  const wins = res.filter(x => x > 0).length;
+  return {win: res.length ? wins / res.length * 100 : NaN, exp: res.length ? res.reduce((a, c) => a + c, 0) / res.length : NaN, curve: res.slice(0, days ? days.length : 60), real: !!days};
+}
+$("e-coin").addEventListener("click", () => {
+  if (!edge()) return;
+  const {Tp, Sp, Cp, pts, base} = edgeInputs(), r = coinRun(Tp, Sp, Cp);
+  $("c-w").textContent = f2(r.win, 1) + "%"; $("c-e").textContent = f2(r.exp, 3) + "%"; $("c-e").className = "big " + cls(r.exp);
+  $("c-why").textContent = `${pts ? `포인트를 진입가 ${px(base)} 기준으로 바꿔 ` : ""}목표 +${f2(Tp, 3)}%, 손절 -${f2(Sp, 3)}%로 ${r.real ? "불러온 데이터에서" : "변동성 가정으로"} 무작위 진입했어요. 무작위로도 비슷한 승률이 나오면 그 승률은 실력의 증거가 아니에요.`;
+  const [g, w, h] = setup($("coin")); let acc = 0; const cp = [0, ...r.curve.map(x => acc += x)];
+  const lo = Math.min(...cp), hi = Math.max(...cp), X = i => 4 + (w - 8) * i / Math.max(1, cp.length - 1), Y = v => 6 + (h - 12) * (1 - (v - lo) / (hi - lo || 1));
+  g.save(); g.setLineDash([2, 4]); line(g, [[0, Y(0)], [w, Y(0)]], "#8193a5", 1, 0); g.restore();
+  line(g, cp.map((v, i) => [X(i), Y(v)]), acc >= 0 ? "#2bff8f" : "#ff3b62", 1.6, 10);
+  const combos = []; for (const tm_ of [1, 2, 5, 10]) for (const sm of [1, .5, .25]) combos.push([Tp * tm_, Sp * sm]);
+  $("e-grid").innerHTML = combos.map(([t, s]) => { const x = coinRun(t, s, Cp, 6), nd = (s + Cp) / (t + s) * 100;
+    const v = x.exp <= 0 ? '<span class="dn">DEAD</span>' : '<span class="am">우연 (무작위라 우위 아님)</span>';
+    return `<tr><td class="num">+${f2(t, 3)}%</td><td class="num">-${f2(s, 3)}%</td><td class="num dn">${nd >= 100 ? "100% 초과" : f2(nd, 1) + "%"}</td><td class="num up">${f2(x.win, 1)}%</td><td class="num ${cls(x.exp)}">${f2(x.exp, 3)}%</td><td>${v}</td></tr>`; }).join("");
+});
+["e-t", "e-s", "e-c", "e-w", "e-u"].forEach(id => $(id).addEventListener("input", edge));
+
+// ---------- journal: the person's trades live in db when available, else in this browser
+const SAMPLE = [
+  {id: "s1", date: "2026-12-10", sym: "TSLA", side: "long", qty: 40, entry: 351.2, stop: 348.4, target: 356.8, exit: 356.8, note: "시가 범위 돌파"},
+  {id: "s2", date: "2026-12-11", sym: "NVDA", side: "short", qty: 60, entry: 182.5, stop: 184.1, target: 179.3, exit: 184.1, note: "손절"},
+  {id: "s3", date: "2026-12-12", sym: "AMD", side: "long", qty: 80, entry: 142.1, stop: 140.9, target: 144.5, exit: 143.0, note: "마감 전 정리"},
+];
+let trades = [], db = null;
+try { trades = (JSON.parse(localStorage.getItem("trader.trades") || "[]") || []).filter(t => !t.sample); } catch { trades = []; }
+const pnl = t => t.exit == null ? null : (t.exit - t.entry) * t.qty * (t.side === "long" ? 1 : -1);
+const rmult = t => t.exit == null || !t.stop ? null : pnl(t) / (Math.abs(t.entry - t.stop) * t.qty);
+const openCount = () => trades.filter(t => t.exit == null).length;
+const todayPnl = () => trades.filter(t => t.closed === today()).reduce((a, t) => a + (pnl(t) || 0), 0);
+function persist(t, del) {
+  try { localStorage.setItem("trader.trades", JSON.stringify(trades)); } catch {}
+  if (db && t) { const d = db.doc("trades/" + t.id); (del ? d.delete() : d.set(JSON.parse(JSON.stringify(t)))).catch(() => { $("store").textContent = "저장: 이 브라우저 (계정 저장 실패)"; }); }
+}
+const closedList = () => (trades.length ? trades : SAMPLE).filter(t => t.exit != null);
+function renderJournal() {
+  const sample = !trades.length, list = sample ? SAMPLE : trades;
+  const closed = list.filter(t => t.exit != null), ps = closed.map(pnl), wins = ps.filter(x => x > 0), loss = ps.filter(x => x <= 0);
+  const gw = wins.reduce((a, c) => a + c, 0), gl = -loss.reduce((a, c) => a + c, 0), rs = closed.map(rmult).filter(x => x != null);
+  const net = gw - gl, aw = wins.length ? gw / wins.length : 0, al = loss.length ? gl / loss.length : 0, need = wins.length && loss.length ? al / (aw + al) * 100 : null;
+  const verdict = !closed.length ? "-" : net > 0 ? (closed.length < 30 ? "EDGE?" : "EDGE") : "DEAD EDGE";
+  const k = [["청산한 거래", closed.length, ""], ["순손익", money(net), cls(net)], ["승률", closed.length ? f2(wins.length / closed.length * 100, 1) + "%" : "-", ""],
+    ["손익분기 승률", need != null ? f2(need, 1) + "%" : "-", "dim"], ["거래당 기대값", closed.length ? money(net / closed.length) : "-", cls(net)],
+    ["손익비(PF)", gl ? f2(gw / gl) : wins.length ? "∞" : "-", ""], ["평균 R", rs.length ? f2(rs.reduce((a, c) => a + c, 0) / rs.length) : "-", ""], ["판정", verdict, net > 0 ? "up" : "dn"]];
+  $("j-kpis").innerHTML = k.map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b class="big ${c}">${esc(b)}</b></div>`).join("");
+  $("j-sample").textContent = sample ? "아래는 예시 거래예요. 첫 거래를 추가하면 예시는 사라지고 내 기록만 계산해요."
+    : closed.length && closed.length < 30 ? `청산한 거래가 ${closed.length}개뿐이라 실력과 운을 아직 구분할 수 없어요. 30개 이상 쌓아 보세요.` : "";
+  $("j-rows").innerHTML = list.slice().reverse().map(t => {
+    const p = pnl(t), r = rmult(t), id = esc(t.id);
+    const exitCell = t.exit != null ? `<span class="num">${px(t.exit)}</span>` : `<span class="flex"><input data-x="${id}" type="number" step="any" placeholder="청산가" aria-label="청산가" style="width:110px;height:40px"><button class="btn red" data-c="${id}" style="height:40px">청산</button></span>`;
+    return `<tr><td>${esc(t.date)}${sample ? ' <span class="dim">(예시)</span>' : ""}</td><td>${esc(t.sym)}</td><td class="${t.side === "long" ? "up" : "dn"}">${t.side === "long" ? "Long" : "Short"}</td><td class="num">${esc(t.qty)}</td><td class="num">${px(t.entry)}</td><td class="num">${t.stop ? px(t.stop) : "-"} / ${t.target ? px(t.target) : "-"}</td><td>${exitCell}</td><td class="num ${cls(p)}">${p == null ? "-" : money(p)}</td><td class="num ${cls(r)}">${r == null ? "-" : f2(r)}</td><td>${esc(t.note)}</td><td>${sample ? "" : `<button class="btn ghost" data-d="${id}" style="height:40px">삭제</button>`}</td></tr>`;
+  }).join("");
+  drawEq(closed);
+}
+function drawEq(closed) {
+  const cv = $("eq"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  if (!closed.length) { g.fillStyle = "#8193a5"; g.fillText("청산한 거래가 생기면 그려져요.", 10, 24); return; }
+  let acc = 0; const v = [0, ...closed.map(t => acc += pnl(t))], lo = Math.min(...v), hi = Math.max(...v);
+  const X = i => 6 + (w - 12) * i / Math.max(1, v.length - 1), Y = x => 10 + (h - 20) * (1 - (x - lo) / (hi - lo || 1)), col = acc >= 0 ? "#2bff8f" : "#ff3b62";
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, col + "55"); gr.addColorStop(1, col + "00");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(X(0), Y(lo)); v.forEach((x, i) => g.lineTo(X(i), Y(x))); g.lineTo(X(v.length - 1), Y(lo)); g.fill();
+  g.save(); g.setLineDash([2, 4]); line(g, [[0, Y(0)], [w, Y(0)]], "#8193a5", 1, 0); g.restore();
+  line(g, v.map((x, i) => [X(i), Y(x)]), col, 1.8, 12); g.fillStyle = col; g.font = "bold 14px ui-monospace, monospace"; g.fillText("누적 " + money(acc), 10, 20);
+}
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+function addTrade(t) { trades.push(t); persist(t); renderJournal(); plan(); }
+$("j-add").addEventListener("click", () => {
+  const e = num("j-in"), q = Math.round(num("j-qty")), s = num("j-stop") || null, tg = num("j-tgt") || null, side = $("j-side").value;
+  if (!(e > 0)) { $("j-msg").textContent = "진입가를 넣어 주세요."; $("j-in").focus(); return; }
+  if (!(q > 0)) { $("j-msg").textContent = "수량을 넣어 주세요."; $("j-qty").focus(); return; }
+  if (s && (side === "long" ? s >= e : s <= e)) { $("j-msg").textContent = "손절가는 진입가의 반대쪽이어야 해요."; return; }
+  addTrade({id: newId(), date: today(), sym: $("j-sym").value.trim().toUpperCase() || "-", side, qty: q, entry: e, stop: s, target: tg, exit: null, note: $("j-note").value.slice(0, 200)});
+  $("j-note").value = ""; $("j-msg").textContent = "추가했어요.";
+});
+$("p-book").addEventListener("click", () => {
+  const {P, n, ok, valid} = plan(); if (!valid || !(n > 0)) return;
+  if (!ok && !$("p-book").dataset.confirm) { $("p-book").dataset.confirm = "1"; $("p-book").textContent = "리스크 차단 무시하고 기록"; return; }
+  delete $("p-book").dataset.confirm; $("p-book").textContent = "모의 매수 기록";
+  addTrade({id: newId(), date: today(), sym: P.sym, side: P.side, qty: n, entry: P.e, stop: P.s, target: P.t, exit: null, note: ok ? "매매 플랜에서 기록" : "리스크 차단을 무시하고 기록"});
+  show("journal");
+});
+$("j-rows").addEventListener("click", e => {
+  const c = e.target.dataset.c, d = e.target.dataset.d;
+  if (c) { const t = trades.find(x => x.id === c), inp = document.querySelector(`[data-x="${CSS.escape(c)}"]`), x = parseFloat(inp?.value); if (t && x > 0) { t.exit = x; t.closed = today(); persist(t); renderJournal(); plan(); } else inp?.focus(); }
+  if (d) { if (e.target.dataset.sure !== "1") { e.target.dataset.sure = "1"; e.target.textContent = "정말 삭제"; return; } const t = trades.find(x => x.id === d); trades = trades.filter(x => x.id !== d); persist(t, true); renderJournal(); plan(); }
+});
+$("j-copy").addEventListener("click", async () => {
+  const head = "date,symbol,side,qty,entry,stop,target,exit,pnl,r,note";
+  const rows = trades.map(t => [t.date, t.sym, t.side, t.qty, t.entry, t.stop ?? "", t.target ?? "", t.exit ?? "", pnl(t)?.toFixed(2) ?? "", rmult(t)?.toFixed(2) ?? "", `"${String(t.note || "").replace(/"/g, '""')}"`].join(","));
+  try { await navigator.clipboard.writeText([head, ...rows].join("\n")); $("j-msg").textContent = `${trades.length}개 거래를 CSV로 복사했어요. 스프레드시트에 붙여 넣으세요.`; }
+  catch { $("j-msg").textContent = "자동 복사가 막혀서 아래에 CSV를 펼쳐 두었어요. 전체 선택해서 복사하세요."; let ta = $("j-csv"); if (!ta) { ta = document.createElement("textarea"); ta.id = "j-csv"; ta.readOnly = true; $("j-msg").after(ta); } ta.value = [head, ...rows].join("\n"); ta.focus(); ta.select(); }
+});
+
+// ---------- optional account storage
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const h = await claude.use("db"); if (!h) return;
+    const snap = await Promise.race([h.collection("trades").get(), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 10000))]);
+    db = h; $("store").textContent = "저장: Claude 계정";
+    if (snap.docs.length) {
+      const remote = snap.docs.map(s => ({...s.data()}));
+      const ids = new Set(remote.map(t => t.id));
+      const localOnly = trades.filter(t => !ids.has(t.id));
+      trades = [...remote, ...localOnly].sort((a, b) => String(a.date + a.id).localeCompare(String(b.date + b.id)));
+      localOnly.forEach(t => persist(t));
+    } else if (!snap.metadata?.fromCache) trades.forEach(t => persist(t));
+    try { localStorage.setItem("trader.trades", JSON.stringify(trades)); } catch {}
+    renderJournal(); plan();
+  } catch {}
+})();
+
+// canvases only: never rebuild tables (that would wipe a half-typed exit price)
+function redraw() { drawFan(); drawEq(closedList()); if ($("e-v").textContent !== "-") edge(); }
+let lastW = 0;
+const ro = new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w !== lastW) { lastW = w; redraw(); } }); ro.observe(document.querySelector("main"));
+notes();
+const start = (location.hash || "").slice(1); show(TABS.includes(start) ? start : "plan");
+plan(); runTM(); edge(); renderJournal();
+}
+</script>
+</body>
+</html>

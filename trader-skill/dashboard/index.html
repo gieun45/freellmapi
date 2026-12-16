@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRADER // ENGINE</title>
+<style>
+  :root {
+    --bg: #05070a; --panel: #0a0e13; --line: #16202b; --dim: #4b5b6b; --text: #c9d6e2;
+    --green: #22ff88; --red: #ff2d55; --amber: #ffb020; --cyan: #22d3ee; --violet: #a78bfa;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  body { background-image: radial-gradient(circle at 50% -20%, #0f2a22 0, transparent 55%), radial-gradient(circle at 110% 110%, #2a0a14 0, transparent 50%); min-height: 100vh; }
+  header { display: flex; align-items: center; gap: 18px; padding: 10px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: rgba(5,7,10,.92); backdrop-filter: blur(6px); z-index: 2; flex-wrap: wrap; }
+  .brand { font-weight: 700; letter-spacing: .18em; color: var(--green); text-shadow: 0 0 12px rgba(34,255,136,.6); }
+  .brand b { color: var(--red); text-shadow: 0 0 12px rgba(255,45,85,.7); }
+  .kpi { display: flex; flex-direction: column; }
+  .kpi span:first-child { color: var(--dim); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .kpi span:last-child { font-size: 15px; font-variant-numeric: tabular-nums; }
+  .pill { margin-left: auto; padding: 3px 8px; border: 1px solid var(--line); border-radius: 99px; color: var(--dim); }
+  .pill.live { color: var(--green); border-color: rgba(34,255,136,.4); }
+  main { display: grid; gap: 10px; padding: 10px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: linear-gradient(180deg, rgba(14,20,27,.95), rgba(8,11,15,.95)); border: 1px solid var(--line); border-radius: 6px; padding: 10px; position: relative; overflow: hidden; min-width: 0; }
+  .card h2 { margin: 0 0 8px; font-size: 10px; font-weight: 600; letter-spacing: .2em; color: var(--dim); text-transform: uppercase; display: flex; justify-content: space-between; }
+  .card h2 em { font-style: normal; color: var(--cyan); }
+  .c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+  @media (max-width: 1100px) { .c3, .c4, .c5, .c6, .c7, .c8 { grid-column: span 12; } }
+  canvas { display: block; width: 100%; }
+  .heat { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 3px; }
+  .tile { padding: 6px 4px; border-radius: 3px; text-align: center; font-variant-numeric: tabular-nums; }
+  .tile b { display: block; font-size: 11px; color: #fff; }
+  .tile i { font-style: normal; font-size: 10px; opacity: .85; }
+  .stats3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .stat { border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
+  .stat span { display: block; color: var(--dim); font-size: 10px; }
+  .stat b { font-size: 18px; font-variant-numeric: tabular-nums; }
+  .bar { height: 4px; background: var(--line); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .bar div { height: 100%; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; color: var(--dim); font-weight: 500; font-size: 10px; letter-spacing: .08em; border-bottom: 1px solid var(--line); padding: 4px 3px; }
+  td { padding: 4px 3px; border-bottom: 1px solid rgba(22,32,43,.6); white-space: nowrap; }
+  .up { color: var(--green); } .dn { color: var(--red); } .am { color: var(--amber); } .dim { color: var(--dim); }
+  .news { display: flex; flex-direction: column; gap: 6px; max-height: 270px; overflow: auto; }
+  .news div { border-left: 2px solid var(--line); padding-left: 8px; }
+  .news div.high { border-color: var(--amber); }
+  .news small { color: var(--dim); }
+  .term { height: 270px; overflow: hidden; color: #7dffb5; font-size: 11px; white-space: pre; text-shadow: 0 0 6px rgba(34,255,136,.4); }
+  .term .r { color: #ff7a93; text-shadow: 0 0 6px rgba(255,45,85,.4); }
+  .term .c { color: #8fe9ff; }
+  .plan { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+  .plan div { border: 1px solid var(--line); border-radius: 4px; padding: 6px; }
+  .plan span { display: block; color: var(--dim); font-size: 10px; }
+  .plan b { font-size: 16px; }
+  footer { color: var(--dim); padding: 6px 16px 16px; font-size: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">TRADER<b>//</b>ENGINE</div>
+  <div class="kpi"><span>Account</span><span id="k-acct">-</span></div>
+  <div class="kpi"><span>Realized today</span><span id="k-pnl">-</span></div>
+  <div class="kpi"><span>Open</span><span id="k-open">-</span></div>
+  <div class="kpi"><span>Win rate</span><span id="k-win">-</span></div>
+  <div class="kpi"><span>Avg R</span><span id="k-r">-</span></div>
+  <div class="pill" id="src">DEMO DATA</div>
+  <div class="pill live" id="clock">--:--:--</div>
+</header>
+<main>
+  <section class="card c5"><h2>Chart Scanner <em id="scan-meta"></em></h2><div class="heat" id="heat"></div></section>
+  <section class="card c4"><h2>Regime attractor <em>signal space</em></h2><canvas id="attr" height="300"></canvas></section>
+  <section class="card c3"><h2>News Monitor <em id="news-meta"></em></h2><div class="news" id="news"></div></section>
+
+  <section class="card c8"><h2>Time Machine <em id="tm-meta"></em></h2><canvas id="fan" height="300"></canvas>
+    <div class="stats3">
+      <div class="stat"><span>TARGET FIRST</span><b class="up" id="tm-t">-</b><div class="bar"><div id="tm-tb" style="background:var(--green)"></div></div></div>
+      <div class="stat"><span>STOP FIRST</span><b class="dn" id="tm-s">-</b><div class="bar"><div id="tm-sb" style="background:var(--red)"></div></div></div>
+      <div class="stat"><span>NEITHER BY CLOSE</span><b class="dim" id="tm-n">-</b><div class="bar"><div id="tm-nb" style="background:var(--dim)"></div></div></div>
+    </div>
+  </section>
+  <section class="card c4"><h2>Entry Timer / Exit Planner <em id="plan-sym"></em></h2>
+    <div class="plan"><div><span>GET IN</span><b id="p-in">-</b></div><div><span>TARGET</span><b class="up" id="p-t">-</b></div><div><span>STOP</span><b class="dn" id="p-s">-</b></div></div>
+    <div id="p-sig" class="dim" style="margin-bottom:6px"></div>
+    <canvas id="orb" height="190"></canvas>
+  </section>
+
+  <section class="card c4"><h2>Order Executor <em>paper</em></h2>
+    <table><thead><tr><th>SYM</th><th>SIDE</th><th>QTY</th><th>ENTRY</th><th>LAST</th><th>P&amp;L</th></tr></thead><tbody id="pos"></tbody></table>
+    <h2 style="margin-top:12px">Orders</h2>
+    <table><tbody id="orders"></tbody></table>
+  </section>
+  <section class="card c4"><h2>Trade Journal <em id="j-meta"></em></h2><canvas id="eq" height="170"></canvas>
+    <table style="margin-top:8px"><tbody id="jstats"></tbody></table>
+  </section>
+  <section class="card c4"><h2>Engine log <em>live</em></h2><div class="term" id="term"></div></section>
+
+  <section class="card c5"><h2>Edge Check <em id="edge-verdict"></em></h2>
+    <canvas id="gauge" height="210"></canvas>
+    <div id="edge-note" class="dim" style="text-align:center"></div>
+  </section>
+  <section class="card c7"><h2>Coin-flip baseline <em id="edge-meta"></em></h2><p class="dim" style="margin:-4px 0 6px">Random entries cannot have an edge: any profit below is luck or a trend in the sample.</p>
+    <canvas id="coin" height="150"></canvas>
+    <table style="margin-top:8px"><thead><tr><th>TARGET</th><th>STOP</th><th>WON</th><th>NEEDED</th><th>PER TRADE</th><th></th></tr></thead><tbody id="grid"></tbody></table>
+  </section>
+</main>
+<footer>Decision support only, not financial advice. Orders are paper orders. Generated by the Trader skill pack: run <code>scripts/export_dashboard.py</code> to refresh.</footer>
+<script src="data.js" onerror="void 0"></script>
+<script>
+(() => {
+  // ---------------------------------------------------------------- data
+  const rnd = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(42);
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  function demoData() {
+    const syms = ["TSLA","NVDA","AAPL","MSFT","AMD","META","AMZN","PLTR","COIN","MSTR","SMCI","NFLX","AVGO","SHOP","UBER","HOOD","ARM","MU","SOFI","RIVN","GOOGL","CRM","INTC","BA"];
+    const top = syms.map(s => { const ch = gauss() * 2.6; return { symbol: s, price: +(50 + rnd() * 400).toFixed(2), change_pct: +ch.toFixed(2), rvol: +(0.6 + rnd() * 2.8).toFixed(2), gap_pct: +(ch * .6).toFixed(2), score: +(rnd() * 12).toFixed(2), tags: [] }; });
+    const entry = 364.18, stop = 361.25, target = 370.04, mins = 350, n = 140;
+    const paths = [], finals = [];
+    for (let i = 0; i < n; i++) { let p = entry, row = [p]; for (let t = 1; t <= 70; t++) { p *= Math.exp(gauss() * 0.0024); row.push(+p.toFixed(2)); } paths.push(row); }
+    const q = k => paths[0].map((_, t) => { const col = paths.map(r => r[t]).sort((a, b) => a - b); return col[Math.floor(k * (col.length - 1))]; });
+    const orb = []; let p = 360; for (let i = 0; i < 78; i++) { const o = p; p += gauss() * 0.7 + (i > 8 ? .05 : 0); orb.push({ o, c: p, h: Math.max(o, p) + rnd() * .5, l: Math.min(o, p) - rnd() * .5 }); }
+    let eq = 0; const curve = Array.from({ length: 40 }, () => +(eq += gauss() * 140 + 25).toFixed(2));
+    return {
+      source: "demo", generated: new Date().toISOString(),
+      account: 25000, cash: 25000,
+      scan: { scanned: 5259, matched: 4080, top },
+      news: [
+        { symbol: "TSLA", title: "Tesla-SpaceX merger mania strikes Wall Street ahead of earnings", source: "Barron's", impact: "high", lean: "bullish", time: "08:04" },
+        { symbol: "NVDA", title: "Analyst lifts Nvidia price target on data-center demand", source: "Demo Street", impact: "medium", lean: "bullish", time: "08:31" },
+        { symbol: "BA", title: "Boeing faces FAA probe over delivery delays", source: "Demo Journal", impact: "high", lean: "bearish", time: "09:12" },
+        { symbol: "AMD", title: "AMD unveils new AI accelerator, shares edge higher", source: "Demo Wire", impact: "medium", lean: "bullish", time: "09:20" },
+      ],
+      entry: { symbol: "TSLA", opening_range: { high: 362.18, low: 358.10, ends: "09:45" }, status: "triggered", signal: { side: "long", time: "10:10", price: entry } },
+      plan: { symbol: "TSLA", side: "long", entry, stop, targets: [{ r: 1, price: 367.11 }, { r: 2, price: target }] },
+      timemachine: { symbol: "TSLA", simulations: 10000, minutes_left: mins, entry, target, stop, target_first_pct: 29.3, stop_first_pct: 23.5, neither_pct: 28.7, expected_r: 0.21,
+        fan: { p5: q(.05), p25: q(.25), p50: q(.5), p75: q(.75), p95: q(.95) }, sample_paths: paths },
+      orb,
+      positions: [{ symbol: "TSLA", side: "long", shares: 85, entry, last: 366.02, unrealized: 156.4 }],
+      orders: [{ time: "10:15:02", action: "BUY", symbol: "TSLA", shares: 85, price: entry }],
+      journal: { trades: 40, win_rate_pct: 52.5, net_pnl: curve[curve.length - 1], profit_factor: 1.42, avg_r: 0.24, max_drawdown: -612.4, equity_curve: curve },
+      risk: { realized_pnl: 0, open_positions: 1 }, alerts: [],
+      edge: { setup: { target_pct: 0.05, stop_pct: 1, cost_pct: 0.02, needed_win_rate_pct: 97.14 },
+        claimed: { win_rate_pct: 96, expectancy_pct: -0.012, verdict: "DEAD EDGE" },
+        random_baseline: { symbol: "NQ", sessions: 60, runs: 20, win_rate_pct: 96.0, avg_win_pct: 0.03, avg_loss_pct: -1.0, expectancy_pct: -0.012, wins_to_cover_one_loss: 33.2, verdict: "DEAD EDGE",
+          cumulative_pct: (() => { let e = 0; return Array.from({ length: 60 }, (_, i) => +(e += (i % 23 === 22 ? -1.02 : 0.03)).toFixed(3)); })() },
+        grid: [[0.05, 2, 98.3, 98.5], [0.1, 2, 95, 96.2], [0.05, 1, 90.7, 97.1], [0.2, 2, 90.3, 91.8], [0.5, 1, 63.7, 68]].map(([t, s, w, n]) => ({ target_pct: t, stop_pct: s, win_rate_pct: w, needed_pct: n, expectancy_pct: +((w / 100) * t - (1 - w / 100) * s - .02).toFixed(3) })) }
+    };
+  }
+  const D = window.TRADER_DATA || demoData();
+  const $ = id => document.getElementById(id);
+  const fmt = (v, d = 2) => v == null || isNaN(v) ? "-" : Number(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  const money = v => (v < 0 ? "-$" : "$") + fmt(Math.abs(v));
+  const cls = v => v > 0 ? "up" : v < 0 ? "dn" : "dim";
+
+  $("src").textContent = D.source === "demo" ? "DEMO DATA" : "LIVE · " + (D.generated || "").slice(0, 16).replace("T", " ");
+  $("k-acct").textContent = money(D.account);
+  $("k-pnl").innerHTML = `<span class="${cls(D.risk?.realized_pnl)}">${money(D.risk?.realized_pnl || 0)}</span>`;
+  $("k-open").textContent = (D.positions || []).length;
+  $("k-win").textContent = D.journal?.trades ? fmt(D.journal.win_rate_pct, 1) + "%" : "-";
+  $("k-r").innerHTML = D.journal?.avg_r != null ? `<span class="${cls(D.journal.avg_r)}">${fmt(D.journal.avg_r)}R</span>` : "-";
+  setInterval(() => $("clock").textContent = new Date().toLocaleTimeString("en-US", { hour12: false }), 1000);
+
+  // ---------------------------------------------------------------- heatmap
+  const top = (D.scan?.all || D.scan?.top || []);
+  $("scan-meta").textContent = D.scan ? `${(D.scan.matched || top.length).toLocaleString()} of ${(D.scan.scanned || top.length).toLocaleString()}` : "";
+  $("heat").innerHTML = top.map(r => {
+    const ch = r.change_pct || 0, a = Math.min(1, Math.abs(ch) / 5) * .75 + .12;
+    const col = ch >= 0 ? `rgba(34,255,136,${a})` : `rgba(255,45,85,${a})`;
+    return `<div class="tile" style="background:${col};box-shadow:0 0 ${Math.abs(ch) * 3}px ${col}" title="RVOL ${r.rvol} · score ${r.score} · ${(r.tags || []).join(", ")}"><b>${r.symbol}</b><i>${ch > 0 ? "+" : ""}${fmt(ch)}%</i></div>`;
+  }).join("") || `<span class="dim">Run chart_scanner.py to fill this panel.</span>`;
+
+  // ---------------------------------------------------------------- news
+  const news = D.news || [];
+  $("news-meta").textContent = news.length + " headlines";
+  $("news").innerHTML = news.slice(0, 30).map(n => `<div class="${n.impact}"><span class="${n.lean === "bullish" ? "up" : n.lean === "bearish" ? "dn" : "dim"}">${n.symbol}</span> ${n.title}<br><small>${n.source || ""} ${n.time ? "· " + String(n.time).slice(0, 16).replace("T", " ") : ""} · ${n.impact}</small></div>`).join("") || `<span class="dim">Run news_monitor.py.</span>`;
+
+  // ---------------------------------------------------------------- canvas helpers
+  function setup(cv) {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute("height");
+    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px";
+    const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+  }
+  function glowLine(g, pts, color, width = 1.2, blur = 8, alpha = 1) {
+    g.save(); g.globalAlpha = alpha; g.strokeStyle = color; g.lineWidth = width; g.shadowColor = color; g.shadowBlur = blur;
+    g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore();
+  }
+
+  // ---------------------------------------------------------------- time machine fan
+  function drawFan() {
+    const tm = D.timemachine; const cv = $("fan"); const [g, w, h] = setup(cv);
+    if (!tm) { g.fillStyle = "#4b5b6b"; g.fillText("Run time_machine.py to fill this panel.", 10, 20); return; }
+    $("tm-meta").textContent = `${tm.symbol} · ${(tm.simulations || 0).toLocaleString()} simulated sessions · ${tm.minutes_left} min to close · E[R] ${fmt(tm.expected_r)}`;
+    [["tm-t", "tm-tb", tm.target_first_pct], ["tm-s", "tm-sb", tm.stop_first_pct], ["tm-n", "tm-nb", tm.neither_pct]].forEach(([a, b, v]) => { $(a).textContent = fmt(v, 1) + "%"; $(b).style.width = v + "%"; });
+    const paths = tm.sample_paths || [], all = paths.flat().concat([tm.target, tm.stop]);
+    const lo = Math.min(...all), hi = Math.max(...all), pad = 46, len = (paths[0] || tm.fan.p50).length;
+    const X = i => 8 + (w - pad - 8) * i / (len - 1), Y = v => 10 + (h - 30) * (1 - (v - lo) / (hi - lo || 1));
+    g.strokeStyle = "#111a23"; g.lineWidth = 1;
+    for (let i = 0; i <= 5; i++) { const y = 10 + (h - 30) * i / 5; g.beginPath(); g.moveTo(8, y); g.lineTo(w - pad, y); g.stroke(); g.fillStyle = "#4b5b6b"; g.fillText(fmt(hi - (hi - lo) * i / 5), w - pad + 4, y + 3); }
+    paths.forEach(p => { const end = p[p.length - 1]; const col = (tm.target > tm.entry ? end >= tm.entry : end <= tm.entry) ? "#22d3ee" : "#ff2d55"; glowLine(g, p.map((v, i) => [X(i), Y(v)]), col, .7, 4, .22); });
+    const f = tm.fan; g.save(); g.fillStyle = "rgba(167,139,250,.12)"; g.beginPath();
+    f.p95.forEach((v, i) => i ? g.lineTo(X(i), Y(v)) : g.moveTo(X(i), Y(v))); for (let i = f.p5.length - 1; i >= 0; i--) g.lineTo(X(i), Y(f.p5[i])); g.fill(); g.restore();
+    glowLine(g, f.p50.map((v, i) => [X(i), Y(v)]), "#ffffff", 1.6, 12);
+    [[tm.target, "#22ff88", "TARGET"], [tm.stop, "#ff2d55", "STOP"], [tm.entry, "#ffb020", "ENTRY"]].forEach(([v, c, t]) => {
+      g.save(); g.setLineDash([4, 4]); glowLine(g, [[8, Y(v)], [w - pad, Y(v)]], c, 1, 10); g.restore();
+      g.fillStyle = c; g.fillText(`${t} ${fmt(v)}`, 12, Math.max(12, Y(v) - 4));
+    });
+    g.fillStyle = "#4b5b6b"; g.fillText("now", 8, h - 6); g.fillText("close", w - pad - 30, h - 6);
+  }
+
+  // ---------------------------------------------------------------- opening range chart
+  function drawOrb() {
+    const cv = $("orb"); const [g, w, h] = setup(cv); const plan = D.plan, en = D.entry, bars = D.orb || [];
+    if (plan) { $("plan-sym").textContent = `${plan.symbol} ${String(plan.side).toUpperCase()}`; $("p-in").textContent = "$" + fmt(plan.entry); $("p-s").textContent = "$" + fmt(plan.stop); $("p-t").textContent = "$" + fmt(plan.targets[plan.targets.length - 1].price); }
+    if (en) $("p-sig").innerHTML = en.signal ? `The <b>${en.signal.time}</b> candle closed ${en.signal.side === "long" ? "above" : "below"} the opening range (${fmt(en.opening_range.low)} - ${fmt(en.opening_range.high)}).` : `Waiting for a 5-minute close outside ${fmt(en.opening_range.low)} - ${fmt(en.opening_range.high)}.`;
+    if (!bars.length) { g.fillStyle = "#4b5b6b"; g.fillText("Run entry_timer.py and exit_planner.py.", 10, 20); return; }
+    const vals = bars.flatMap(b => [b.h, b.l]).concat(plan ? [plan.stop, plan.targets[plan.targets.length - 1].price] : []);
+    const lo = Math.min(...vals), hi = Math.max(...vals), bw = (w - 50) / bars.length;
+    const Y = v => 6 + (h - 12) * (1 - (v - lo) / (hi - lo || 1));
+    if (en) { g.fillStyle = "rgba(34,211,238,.08)"; g.fillRect(0, Y(en.opening_range.high), w - 50, Y(en.opening_range.low) - Y(en.opening_range.high)); }
+    bars.forEach((b, i) => { const up = b.c >= b.o, col = up ? "#22ff88" : "#ff2d55", x = i * bw + bw / 2;
+      g.strokeStyle = col; g.beginPath(); g.moveTo(x, Y(b.h)); g.lineTo(x, Y(b.l)); g.stroke();
+      g.fillStyle = col; g.shadowColor = col; g.shadowBlur = 4; g.fillRect(x - bw * .35, Y(Math.max(b.o, b.c)), bw * .7, Math.max(1, Math.abs(Y(b.o) - Y(b.c)))); g.shadowBlur = 0; });
+    if (plan) [[plan.targets[plan.targets.length - 1].price, "#22ff88"], [plan.entry, "#ffb020"], [plan.stop, "#ff2d55"]].forEach(([v, c]) => { glowLine(g, [[0, Y(v)], [w - 50, Y(v)]], c, 1, 8, .9); g.fillStyle = c; g.fillText(fmt(v), w - 46, Y(v) + 3); });
+  }
+
+  // ---------------------------------------------------------------- attractor (decorative, tuned by breadth)
+  function attractor() {
+    const cv = $("attr"); let [g, w, h] = setup(cv);
+    const breadth = top.length ? top.filter(r => r.change_pct > 0).length / top.length : .5;
+    const sigma = 10, rho = 24 + breadth * 8, beta = 8 / 3, dt = .006;
+    let p = [0.1, 0, 0]; const pts = [];
+    for (let i = 0; i < 5200; i++) { const [x, y, z] = p; p = [x + sigma * (y - x) * dt, y + (x * (rho - z) - y) * dt, z + (x * y - beta * z) * dt]; if (i > 200) pts.push(p); }
+    let a = 0;
+    (function frame() {
+      a += .004; g.fillStyle = "rgba(5,7,10,.35)"; g.fillRect(0, 0, w, h);
+      const ca = Math.cos(a), sa = Math.sin(a), s = Math.min(w, h) / 62;
+      g.lineWidth = .8; g.globalCompositeOperation = "lighter";
+      for (let i = 1; i < pts.length; i += 1) {
+        const [x0, y0, z0] = pts[i - 1], [x1, y1, z1] = pts[i];
+        const t = i / pts.length, hue = breadth >= .5 ? 140 - t * 120 : 350 - t * 60;
+        g.strokeStyle = `hsla(${hue},100%,60%,.35)`;
+        g.beginPath(); g.moveTo(w / 2 + (x0 * ca - y0 * sa) * s, h - 18 - z0 * s * .95); g.lineTo(w / 2 + (x1 * ca - y1 * sa) * s, h - 18 - z1 * s * .95); g.stroke();
+      }
+      g.globalCompositeOperation = "source-over"; g.fillStyle = "#4b5b6b";
+      g.fillText(`breadth ${(breadth * 100).toFixed(0)}% advancing · ρ=${rho.toFixed(1)}`, 6, 12);
+      requestAnimationFrame(frame);
+    })();
+  }
+
+  // ---------------------------------------------------------------- positions, orders, journal
+  $("pos").innerHTML = (D.positions || []).map(p => `<tr><td>${p.symbol}</td><td class="${p.side === "long" ? "up" : "dn"}">${p.side.toUpperCase()}</td><td>${p.shares}</td><td>${fmt(p.entry)}</td><td>${fmt(p.last)}</td><td class="${cls(p.unrealized)}">${p.unrealized != null ? money(p.unrealized) : "-"}</td></tr>`).join("") || `<tr><td colspan="6" class="dim">No open positions</td></tr>`;
+  $("orders").innerHTML = (D.orders || []).slice(-8).reverse().map(o => `<tr><td class="dim">${String(o.time).slice(-8)}</td><td class="${/BUY/.test(o.action) && !/COVER/.test(o.action) ? "up" : "dn"}">${o.action}</td><td>${o.symbol}</td><td>${o.shares}</td><td>$${fmt(o.price)}</td></tr>`).join("") || `<tr><td class="dim">No orders yet</td></tr>`;
+  const J = D.journal || {};
+  $("j-meta").textContent = J.trades ? `${J.trades} closed trades` : "";
+  $("jstats").innerHTML = J.trades ? [["Net P&L", `<span class="${cls(J.net_pnl)}">${money(J.net_pnl)}</span>`], ["Win rate", fmt(J.win_rate_pct, 1) + "%"], ["Profit factor", fmt(J.profit_factor)], ["Avg R", fmt(J.avg_r)], ["Max drawdown", `<span class="dn">${money(J.max_drawdown)}</span>`]].map(([k, v]) => `<tr><td class="dim">${k}</td><td style="text-align:right">${v}</td></tr>`).join("") : `<tr><td class="dim">No closed trades yet</td></tr>`;
+  function drawEq() {
+    const cv = $("eq"); const [g, w, h] = setup(cv); const c = J.equity_curve || [];
+    if (c.length < 2) { g.fillStyle = "#4b5b6b"; g.fillText("Equity curve appears after the first closed trade.", 10, 20); return; }
+    const v = [0, ...c], lo = Math.min(...v), hi = Math.max(...v), X = i => 4 + (w - 8) * i / (v.length - 1), Y = x => 6 + (h - 12) * (1 - (x - lo) / (hi - lo || 1));
+    const col = v[v.length - 1] >= 0 ? "#22ff88" : "#ff2d55";
+    const grad = g.createLinearGradient(0, 0, 0, h); grad.addColorStop(0, col + "55"); grad.addColorStop(1, col + "00");
+    g.fillStyle = grad; g.beginPath(); g.moveTo(X(0), Y(lo)); v.forEach((x, i) => g.lineTo(X(i), Y(x))); g.lineTo(X(v.length - 1), Y(lo)); g.fill();
+    glowLine(g, v.map((x, i) => [X(i), Y(x)]), col, 1.6, 12);
+    g.save(); g.setLineDash([2, 4]); glowLine(g, [[0, Y(0)], [w, Y(0)]], "#4b5b6b", 1, 0); g.restore();
+  }
+
+  // ---------------------------------------------------------------- engine log
+  const tm = D.timemachine || {}, pl = D.plan || {};
+  const lines = [
+    ["c", `[scanner] ${(D.scan?.scanned || 0).toLocaleString()} symbols scanned, ${top.length} ranked`],
+    ...top.slice(0, 4).map(r => ["", `[scanner] ${r.symbol.padEnd(5)} score ${fmt(r.score)}  rvol ${fmt(r.rvol)}  gap ${fmt(r.gap_pct)}%`]),
+    ...news.filter(n => n.impact === "high").slice(0, 3).map(n => ["r", `[news] ${n.symbol} HIGH ${n.lean}: ${n.title.slice(0, 48)}`]),
+    D.entry?.signal ? ["", `[entry] ${D.entry.symbol} ${D.entry.signal.time} close ${fmt(D.entry.signal.price)} > OR ${fmt(D.entry.opening_range.high)}`] : ["c", "[entry] waiting for opening-range break"],
+    pl.entry ? ["", `[exit] plan in ${fmt(pl.entry)}  stop ${fmt(pl.stop)}  target ${fmt(pl.targets?.at(-1)?.price)}`] : ["c", "[exit] no plan"],
+    tm.simulations ? ["c", `[time-machine] ${tm.simulations.toLocaleString()} replays: T ${fmt(tm.target_first_pct, 1)}% / S ${fmt(tm.stop_first_pct, 1)}% / N ${fmt(tm.neither_pct, 1)}%`] : ["c", "[time-machine] idle"],
+    ["", `[risk] check passed · open ${(D.positions || []).length} · day P&L ${money(D.risk?.realized_pnl || 0)}`],
+    ...(D.orders || []).slice(-3).map(o => [/BUY/.test(o.action) ? "" : "r", `[executor] PAPER ${o.action} ${o.symbol} x${o.shares} @ ${fmt(o.price)}`]),
+    ...(D.alerts || []).slice(-3).map(a => ["r", `[alert] ${a.message}`]),
+    ...(D.earnings || []).filter(e => e.warning).map(e => ["r", `[earnings] ${e.symbol} reports ${e.next_earnings} (${e.trading_days_away} trading days)${e.held ? " - HELD" : ""}`]),
+    ...((D.sectors?.sectors || []).slice(0, 3).map((x, i) => ["c", `[sectors] #${i + 1} ${x.sector} ${x["1d_pct"] > 0 ? "+" : ""}${fmt(x["1d_pct"])}% (${x.trend})`])),
+    D.edge ? ["r", `[edge-check] win ${fmt(D.edge.claimed?.win_rate_pct ?? D.edge.random_baseline?.win_rate_pct, 1)}% vs needed ${fmt(D.edge.setup.needed_win_rate_pct, 1)}% => ${D.edge.claimed?.verdict || D.edge.random_baseline?.verdict}`] : ["c", "[edge-check] idle"],
+  ];
+  let li = 0; const term = $("term"), shown = [];
+  function tick() {
+    const [k, t] = lines[li % lines.length]; li++;
+    shown.push(`<span class="${k}">${new Date().toLocaleTimeString("en-US", { hour12: false })} ${t}</span>`);
+    while (shown.length > 18) shown.shift();
+    term.innerHTML = shown.join("\n");
+  }
+  for (let i = 0; i < 10; i++) tick(); setInterval(tick, 1400);
+
+  // ---------------------------------------------------------------- edge check
+  function drawEdge() {
+    const E = D.edge; const [g, w, h] = setup($("gauge")); const [g2, w2, h2] = setup($("coin"));
+    if (!E) { g.fillStyle = "#4b5b6b"; g.fillText("Run edge_check.py to test whether the win rate is real.", 10, 20); return; }
+    const win = E.claimed?.win_rate_pct ?? E.random_baseline?.win_rate_pct ?? E.journal?.win_rate_pct, need = E.setup.needed_win_rate_pct;
+    const v = E.claimed?.verdict || E.random_baseline?.verdict || E.journal?.verdict || "";
+    $("edge-verdict").innerHTML = `<span class="${v === "EDGE" ? "up" : "dn"}" style="text-shadow:0 0 10px currentColor">${v}</span>`;
+    const lo = Math.max(0, Math.floor(Math.min(win, need) / 10) * 10 - 10), hi = 100;
+    const cx = w / 2, cy = h - 30, R = Math.min(w / 2 - 20, h - 50);
+    const ang = x => Math.PI + (x - lo) / (hi - lo) * Math.PI;
+    g.lineWidth = 12; g.lineCap = "butt";
+    g.strokeStyle = "#16202b"; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+    g.save(); g.strokeStyle = "#22ff88"; g.shadowColor = "#22ff88"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, Math.PI, ang(Math.min(win, need))); g.stroke(); g.restore();
+    g.save(); g.strokeStyle = "#ff2d55"; g.shadowColor = "#ff2d55"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, ang(need), 2 * Math.PI); g.stroke(); g.restore();
+    g.fillStyle = "#4b5b6b"; g.font = "10px ui-monospace, monospace";
+    for (let x = lo; x <= hi; x += (hi - lo) / 5) { const a = ang(x); g.fillText(Math.round(x), cx + Math.cos(a) * (R + 12) - 6, cy + Math.sin(a) * (R + 12) + 3); }
+    const a = ang(win); glowLine(g, [[cx, cy], [cx + Math.cos(a) * (R - 16), cy + Math.sin(a) * (R - 16)]], "#ffffff", 2, 10);
+    g.font = "bold 22px ui-monospace, monospace"; g.fillStyle = "#22ff88"; g.fillText(fmt(win, 1) + "%", 10, h - 8);
+    g.fillStyle = "#ff2d55"; const t = fmt(need, 1) + "%"; g.fillText(t, w - 10 - g.measureText(t).width, h - 8);
+    g.font = "10px ui-monospace, monospace"; g.fillStyle = "#4b5b6b"; g.fillText("WE WIN", 10, h - 34); g.fillText("WE NEED", w - 60, h - 34);
+    const b = E.random_baseline;
+    $("edge-note").textContent = b?.wins_to_cover_one_loss ? `Target +${E.setup.target_pct} / stop -${E.setup.stop_pct}: one loss needs ${fmt(b.wins_to_cover_one_loss, 1)} wins to cover it.` : `Break-even needs ${fmt(need, 1)}% wins.`;
+    if (b?.cumulative_pct?.length) {
+      $("edge-meta").textContent = `${b.symbol} · random entries · won ${fmt(b.win_rate_pct, 1)}% · ${b.expectancy_pct}%/trade`;
+      const cp = [0, ...b.cumulative_pct], l = Math.min(...cp), hh = Math.max(...cp), X = i => 4 + (w2 - 8) * i / (cp.length - 1), Y = x => 6 + (h2 - 12) * (1 - (x - l) / (hh - l || 1));
+      glowLine(g2, cp.map((x, i) => [X(i), Y(x)]), cp[cp.length - 1] >= 0 ? "#22ff88" : "#ff2d55", 1.6, 10);
+      g2.save(); g2.setLineDash([2, 4]); glowLine(g2, [[0, Y(0)], [w2, Y(0)]], "#4b5b6b", 1, 0); g2.restore();
+    }
+    $("grid").innerHTML = (E.grid || []).map(r => `<tr><td>+${r.target_pct}%</td><td>-${r.stop_pct}%</td><td class="up">${fmt(r.win_rate_pct, 1)}%</td><td class="dn">${fmt(r.needed_pct, 1)}%</td><td class="${cls(r.expectancy_pct)}">${r.expectancy_pct}%</td><td>${r.expectancy_pct <= 0 ? '<span class="dn">DEAD</span>' : '<span class="am">NOISE</span>'}</td></tr>`).join("") || `<tr><td colspan="6" class="dim">Run edge_check.py SYMBOL --grid</td></tr>`;
+  }
+
+  const redraw = () => { drawFan(); drawOrb(); drawEq(); drawEdge(); };
+  redraw(); attractor(); addEventListener("resize", redraw);
+})();
+</script>
+</body>
+</html>
