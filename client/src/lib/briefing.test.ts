@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+import {
+  agentState,
+  buildBriefingSystemPrompt,
+  defaultBoard,
+  layoutGraph,
+  nextStatus,
+  overallLevel,
+  parseBoard,
+  systemsFromHealth,
+  taskStats,
+  type Board,
+} from './briefing'
+
+const board: Board = {
+  metrics: [{ id: 'mrr', label: 'MRR', value: 2500, target: 10000, prefix: '$' }],
+  agents: [
+    { id: 'a', name: 'Sales', role: 'Leads' },
+    { id: 'b', name: 'Ops', role: '' },
+  ],
+  tasks: [
+    { id: '1', title: 'Call leads', agentId: 'a', status: 'running', updatedAt: 0 },
+    { id: '2', title: 'Fix quota', agentId: 'b', status: 'blocked', updatedAt: 0 },
+    { id: '3', title: 'Write post', agentId: '', status: 'done', updatedAt: 0 },
+  ],
+}
+
+describe('parseBoard', () => {
+  it('falls back to the default board on empty or broken input', () => {
+    expect(parseBoard(null).agents.length).toBe(defaultBoard().agents.length)
+    expect(parseBoard('{nope').metrics.map(m => m.id)).toEqual(['mrr', 'leads'])
+  })
+
+  it('drops malformed entries and unassigns tasks of removed agents', () => {
+    const raw = JSON.stringify({
+      metrics: [{ id: 'x', label: 'X', value: 'bad' }, { label: 'no id' }],
+      agents: [{ id: 'a', name: 'A' }],
+      tasks: [
+        { id: '1', title: 'ok', agentId: 'a', status: 'done' },
+        { id: '2', title: 'orphan', agentId: 'gone', status: 'weird' },
+        { title: 'no id' },
+      ],
+    })
+    const b = parseBoard(raw)
+    expect(b.metrics).toEqual([{ id: 'x', label: 'X', value: 0, target: 0, prefix: '' }])
+    expect(b.tasks.map(t => [t.agentId, t.status])).toEqual([['a', 'done'], ['', 'todo']])
+  })
+})
+
+describe('tasks and agents', () => {
+  it('counts tasks by status', () => {
+    expect(taskStats(board.tasks)).toEqual({ total: 3, done: 1, running: 1, blocked: 1, todo: 0 })
+  })
+
+  it('derives agent state, blocked winning over working', () => {
+    expect(agentState('a', board.tasks)).toBe('working')
+    expect(agentState('b', board.tasks)).toBe('blocked')
+    expect(agentState('z', board.tasks)).toBe('idle')
+  })
+
+  it('cycles status', () => {
+    expect(nextStatus('todo')).toBe('running')
+    expect(nextStatus('done')).toBe('todo')
+  })
+})
+
+describe('systems', () => {
+  const rows = systemsFromHealth([
+    { platform: 'groq', totalKeys: 2, healthyKeys: 2, rateLimitedKeys: 0, invalidKeys: 0, errorKeys: 0 },
+    { platform: 'gemini', totalKeys: 1, healthyKeys: 0, rateLimitedKeys: 1, invalidKeys: 0, errorKeys: 0 },
+    { platform: 'mistral', totalKeys: 1, healthyKeys: 0, rateLimitedKeys: 0, invalidKeys: 1, errorKeys: 0 },
+    { platform: 'none', totalKeys: 0, healthyKeys: 0, rateLimitedKeys: 0, invalidKeys: 0, errorKeys: 0 },
+  ])
+
+  it('lists providers with keys, worst first', () => {
+    expect(rows.map(r => [r.name, r.level])).toEqual([['mistral', 'down'], ['gemini', 'degraded'], ['groq', 'ok']])
+  })
+
+  it('summarises the overall level', () => {
+    expect(overallLevel(rows, true)).toBe('degraded')
+    expect(overallLevel(rows, false)).toBe('down')
+    expect(overallLevel(rows.filter(r => r.level === 'ok'), true)).toBe('ok')
+    expect(overallLevel([], true)).toBe('degraded')
+  })
+})
+
+describe('layoutGraph', () => {
+  it('places core, agents and tasks with an edge per link', () => {
+    const g = layoutGraph(board, 800, 600, 'Core')
+    expect(g.nodes.filter(n => n.kind === 'agent')).toHaveLength(2)
+    expect(g.nodes.filter(n => n.kind === 'task')).toHaveLength(3)
+    expect(g.nodes[0]).toMatchObject({ id: 'core', x: 400, y: 300 })
+    // core→2 agents, agent→task ×2, core→loose task
+    expect(g.edges).toHaveLength(5)
+    expect(g.edges.filter(e => e.active).map(e => e.to).sort()).toEqual(['agent:a', 'task:1'])
+    for (const n of g.nodes) {
+      expect(n.x).toBeGreaterThanOrEqual(0)
+      expect(n.x).toBeLessThanOrEqual(800)
+      expect(n.y).toBeGreaterThanOrEqual(0)
+      expect(n.y).toBeLessThanOrEqual(600)
+    }
+  })
+
+  it('is just the core for an empty board', () => {
+    expect(layoutGraph({ metrics: [], agents: [], tasks: [] }, 100, 100, 'C').nodes).toHaveLength(1)
+  })
+})
+
+describe('buildBriefingSystemPrompt', () => {
+  it('embeds the snapshot facts and the reply language', () => {
+    const p = buildBriefingSystemPrompt({
+      assistantName: 'Zero',
+      userName: 'Kim',
+      language: 'ko-KR',
+      board,
+      systems: [{ name: 'groq', level: 'ok', healthy: 2, total: 2 }],
+      gateway: { up: true, requests24h: 42, successRate24h: 97.4, p50LatencyMs: 812 },
+      now: new Date(2026, 11, 16, 9, 5),
+    })
+    expect(p).toContain('You are Zero')
+    expect(p).toContain('for Kim')
+    expect(p).toContain('ko-KR')
+    expect(p).toContain('- MRR: $2500 / target $10000 (25%)')
+    expect(p).toContain('- TASKS: 1/3 done, 1 running, 1 blocked, 0 to do')
+    expect(p).toContain('- [blocked] Fix quota — Ops')
+    expect(p).toContain('- [done] Write post — unassigned')
+    expect(p).toContain('- Requests in last 24h: 42, 97% success, p50 812 ms')
+    expect(p).toContain('- groq: ok (2/2 keys healthy)')
+    expect(p).toContain('2026-12-16')
+  })
+})

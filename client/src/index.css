@@ -191,3 +191,8 @@
 .dark .code-highlight .hljs-template-tag, .dark .code-highlight .hljs-symbol, .dark .code-highlight .hljs-bullet { color: oklch(0.78 0.12 150); }
 .dark .code-highlight .hljs-number, .dark .code-highlight .hljs-link { color: oklch(0.78 0.12 30); }
 .dark .code-highlight .hljs-deletion { color: oklch(0.7 0.16 25); }
+
+/* Briefing page: dashes travel along an edge while an agent is working. */
+@keyframes briefing-flow { to { stroke-dashoffset: -24; } }
+.briefing-flow { animation: briefing-flow 0.8s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .briefing-flow { animation: none; } }
