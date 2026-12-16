@@ -41,6 +41,10 @@ pip install -r requirements.txt
 - **Claude Code**: after `install.sh`, the skills are live in `~/.claude/skills`.
 - **claude.ai / Claude app**: upload each `dist/<skill>.zip` under Settings > Capabilities > Skills.
 
+## 웹앱 (Web app)
+
+`app/index.html` is a single-file version for using it without installing anything: trade plan with position size, risk check and 10,000 Monte Carlo replays, Edge Check with a coin-flip baseline, a paper trade journal, and optional CSV price bars (drag in 1- or 5-minute bars from TradingView, Yahoo or a broker) that drive the simulations and an opening-range breakout check. Open it in any browser.
+
 ## 써 보기 (Try it)
 
 Talk to Claude normally, for example:

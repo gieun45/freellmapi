@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader</title>
+<meta name="claude:search" content="A day-trading planner in a dark trading-terminal style. Enter an entry, stop and target to get position size, a risk check and 10,000 Monte Carlo replays of the rest of the session, test whether a win rate is a real edge against random entries, and keep a paper trade journal with stats and an equity curve. Optional CSV price bars drive the simulations and an opening-range breakout check.">
+<style>
+:root{color-scheme:dark;--bg:#06080b;--pn:#0c1117;--ln:#1b2633;--dim:#7d8fa1;--ink:#dfe8f1;--g:#2bff8f;--r:#ff3b62;--a:#ffbd2e;--c:#3fd8f2}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;background-image:radial-gradient(circle at 15% -10%,#0d2a1f 0,transparent 45%),radial-gradient(circle at 100% 100%,#2a0b16 0,transparent 45%);min-height:100vh}
+.num,input,td,.big{font-family:"IBM Plex Mono",ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+header{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--ln)}
+h1{margin:0;font-size:24px;line-height:1.05;color:var(--g);text-shadow:0 0 14px rgba(43,255,143,.5)}
+h1 b{color:var(--r);text-shadow:0 0 14px rgba(255,59,98,.6)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--dim);border:1px solid var(--ln);border-radius:99px;padding:0 16px;height:40px;font:inherit;cursor:pointer}
+nav button[aria-selected=true]{color:var(--bg);background:var(--g);border-color:var(--g);box-shadow:0 0 16px rgba(43,255,143,.4)}
+#store{margin-left:auto;color:var(--dim);font-size:13px}
+main{max-width:1240px;margin:0 auto;padding:14px}
+section[hidden]{display:none}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.card{background:linear-gradient(180deg,rgba(16,23,31,.96),rgba(9,13,18,.96));border:1px solid var(--ln);border-radius:8px;padding:14px}
+.s4{grid-column:span 4}.s5{grid-column:span 5}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}.s6{grid-column:span 6}
+@media(max-width:900px){.s4,.s5,.s6,.s7,.s8{grid-column:span 12}}
+h2{margin:0 0 10px;font-size:15px;color:var(--c);font-weight:600}
+label{display:block;font-size:13px;color:var(--dim);margin-bottom:8px}
+input,select{display:block;width:100%;margin-top:3px;height:44px;background:#05080b;color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:0 10px;font-size:16px}
+input:focus,select:focus,button:focus-visible,textarea:focus{outline:2px solid var(--c);outline-offset:1px}
+textarea{width:100%;min-height:120px;background:#05080b;color:var(--ink);border:1px solid var(--ln);border-radius:6px;padding:8px;font:13px/1.4 ui-monospace,monospace}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0 10px}
+.btn{height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--g);background:rgba(43,255,143,.12);color:var(--g);font:inherit;font-weight:600;cursor:pointer}
+.btn.red{border-color:var(--r);color:var(--r);background:rgba(255,59,98,.1)}
+.btn.ghost{border-color:var(--ln);color:var(--dim);background:transparent}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.kpi{border:1px solid var(--ln);border-radius:6px;padding:8px 10px}
+.kpi span{display:block;font-size:12px;color:var(--dim)}
+.big{font-size:24px;font-weight:600}
+.up{color:var(--g)}.dn{color:var(--r)}.am{color:var(--a)}.dim{color:var(--dim)}
+.bar{height:6px;background:var(--ln);border-radius:3px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%}
+ul.chk{list-style:none;margin:8px 0 0;padding:0}ul.chk li{padding:4px 0;font-size:14px}
+canvas{display:block;width:100%}
+.verdict{font-size:30px;font-weight:700;line-height:1.05;letter-spacing:.02em}
+.verdict.dn{text-shadow:0 0 18px rgba(255,59,98,.6)}.verdict.up{text-shadow:0 0 18px rgba(43,255,143,.6)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--dim);font-weight:500;font-size:12px;border-bottom:1px solid var(--ln);padding:6px 4px}
+td{padding:6px 4px;border-bottom:1px solid rgba(27,38,51,.7)}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--dim);margin:8px 0 0}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:end}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--dim)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>TRADER<b>//</b>ENGINE</h1>
+  <nav role="tablist">
+    <button role="tab" data-t="plan" aria-selected="true">매매 플랜</button>
+    <button role="tab" data-t="edge" aria-selected="false">엣지 체크</button>
+    <button role="tab" data-t="journal" aria-selected="false">모의 매매 일지</button>
+    <button role="tab" data-t="data" aria-selected="false">가격 데이터</button>
+  </nav>
+  <span id="store">저장: 이 브라우저</span>
+</header>
+<main>
+
+<section id="plan">
+  <div class="grid">
+    <div class="card s4">
+      <h2>트레이드 입력</h2>
+      <div class="row">
+        <label>종목<input id="p-sym" value="TSLA" autocomplete="off"></label>
+        <label>방향<select id="p-side"><option value="long">매수 (Long)</option><option value="short">공매도 (Short)</option></select></label>
+      </div>
+      <div class="row">
+        <label>진입가<input id="p-entry" type="number" step="0.01" value="364.18"></label>
+        <label>손절가<input id="p-stop" type="number" step="0.01" value="361.25"></label>
+        <label>목표가<input id="p-target" type="number" step="0.01" value="370.04"></label>
+      </div>
+      <div class="row">
+        <label>계좌 금액 ($)<input id="p-acct" type="number" value="25000"></label>
+        <label>1회 위험 (%)<input id="p-risk" type="number" step="0.1" value="1"></label>
+        <label>최대 비중 (%)<input id="p-cap" type="number" value="25"></label>
+      </div>
+      <div class="row">
+        <label>장 마감까지 (분)<input id="p-min" type="number" value="350"></label>
+        <label>일중 변동성 (%)<input id="p-vol" type="number" step="0.1" value="2.5"></label>
+      </div>
+      <p class="note" id="p-volnote">변동성은 하루 기준 표준편차예요. 가격 데이터 탭에 CSV를 넣으면 실제 움직임으로 시뮬레이션해요.</p>
+      <div class="flex" style="margin-top:10px">
+        <button class="btn" id="p-run">10,000번 시뮬레이션</button>
+        <button class="btn ghost" id="p-book">모의 매수 기록</button>
+      </div>
+    </div>
+    <div class="card s8">
+      <h2>타임머신 <span class="dim" id="tm-meta"></span></h2>
+      <canvas id="fan" height="300"></canvas>
+      <div class="kpis" style="margin-top:10px">
+        <div class="kpi"><span>목표 먼저</span><b class="big up" id="tm-t">-</b><div class="bar"><i id="tm-tb" style="background:var(--g)"></i></div></div>
+        <div class="kpi"><span>손절 먼저</span><b class="big dn" id="tm-s">-</b><div class="bar"><i id="tm-sb" style="background:var(--r)"></i></div></div>
+        <div class="kpi"><span>마감까지 둘 다 아님</span><b class="big dim" id="tm-n">-</b><div class="bar"><i id="tm-nb" style="background:var(--dim)"></i></div></div>
+        <div class="kpi"><span>기대값</span><b class="big" id="tm-e">-</b></div>
+      </div>
+    </div>
+    <div class="card s4">
+      <h2>포지션 크기</h2>
+      <div class="kpis">
+        <div class="kpi"><span>주식 수</span><b class="big" id="ps-n">-</b></div>
+        <div class="kpi"><span>포지션 금액</span><b class="big" id="ps-v">-</b></div>
+        <div class="kpi"><span>손절 시 손실</span><b class="big dn" id="ps-l">-</b></div>
+        <div class="kpi"><span>손익비</span><b class="big" id="ps-rr">-</b></div>
+      </div>
+      <p class="note" id="ps-why"></p>
+    </div>
+    <div class="card s4">
+      <h2>리스크 검사</h2>
+      <div class="verdict" id="rk-v">-</div>
+      <ul class="chk" id="rk-list"></ul>
+    </div>
+    <div class="card s4">
+      <h2>청산 계획</h2>
+      <ul class="chk" id="ex-list"></ul>
+    </div>
+  </div>
+</section>
+
+<section id="edge" hidden>
+  <div class="grid">
+    <div class="card s4">
+      <h2>전략 입력</h2>
+      <div class="row">
+        <label>목표<input id="e-t" type="number" step="0.001" value="0.02"></label>
+        <label>손절<input id="e-s" type="number" step="0.001" value="1.5"></label>
+      </div>
+      <div class="row">
+        <label>비용 (수수료+슬리피지)<input id="e-c" type="number" step="0.001" value="0.005"></label>
+        <label>주장하는 승률 (%)<input id="e-w" type="number" step="0.1" value="96"></label>
+      </div>
+      <label>단위<select id="e-u"><option value="pct">가격의 %</option><option value="pt">포인트 (매매 플랜의 진입가 기준으로 % 환산)</option></select></label>
+      <div class="flex"><button class="btn" id="e-run">판정하기</button><button class="btn ghost" id="e-coin">동전 던지기 기준선</button></div>
+      <p class="note" id="e-coinnote">동전 던지기 기준선은 같은 목표/손절로 무작위 진입했을 때의 승률이에요. 가격 데이터가 있으면 그 데이터로, 없으면 변동성 가정으로 계산해요.</p>
+    </div>
+    <div class="card s4">
+      <h2>판정</h2>
+      <div class="verdict" id="e-v">-</div>
+      <canvas id="gauge" height="190"></canvas>
+      <p class="note" id="e-why"></p>
+    </div>
+    <div class="card s4">
+      <h2>동전 던지기 결과</h2>
+      <div class="kpis">
+        <div class="kpi"><span>무작위 진입 승률</span><b class="big" id="c-w">-</b></div>
+        <div class="kpi"><span>거래당 결과</span><b class="big" id="c-e">-</b></div>
+      </div>
+      <canvas id="coin" height="140" style="margin-top:8px"></canvas>
+      <p class="note" id="c-why"></p>
+    </div>
+    <div class="card s12">
+      <h2>목표/손절 조합 비교 <span class="dim">(입력한 조합을 기준으로 목표를 늘리고 손절을 줄여 봐요)</span></h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>목표</th><th>손절</th><th>필요 승률</th><th>무작위 승률</th><th>거래당</th><th>판정</th></tr></thead><tbody id="e-grid"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<section id="journal" hidden>
+  <div class="grid">
+    <div class="card s12">
+      <div class="kpis" id="j-kpis"></div>
+    </div>
+    <div class="card s7">
+      <h2>누적 손익</h2>
+      <canvas id="eq" height="220"></canvas>
+    </div>
+    <div class="card s5">
+      <h2>거래 추가</h2>
+      <div class="row">
+        <label>종목<input id="j-sym" value="TSLA"></label>
+        <label>방향<select id="j-side"><option value="long">Long</option><option value="short">Short</option></select></label>
+        <label>수량<input id="j-qty" type="number" value="10"></label>
+      </div>
+      <div class="row">
+        <label>진입가<input id="j-in" type="number" step="0.01"></label>
+        <label>손절가<input id="j-stop" type="number" step="0.01"></label>
+        <label>목표가<input id="j-tgt" type="number" step="0.01"></label>
+      </div>
+      <label>메모<input id="j-note" placeholder="왜 들어갔는지"></label>
+      <button class="btn" id="j-add">열린 거래로 추가</button>
+    </div>
+    <div class="card s12">
+      <h2>거래 목록</h2>
+      <div class="scroll"><table class="stack"><thead><tr><th>날짜</th><th>종목</th><th>방향</th><th>수량</th><th>진입</th><th>손절/목표</th><th>청산</th><th>손익</th><th>R</th><th></th></tr></thead><tbody id="j-rows"></tbody></table></div>
+      <p class="note">청산가를 입력하고 청산을 누르면 손익과 R이 계산돼요. 처음 보이는 거래 몇 개는 예시예요.</p>
+    </div>
+  </div>
+</section>
+
+<section id="data" hidden>
+  <div class="grid">
+    <div class="card s7">
+      <h2>가격 데이터 (CSV)</h2>
+      <p class="note" style="margin-top:0">TradingView, Yahoo Finance, 증권사에서 받은 1분봉 또는 5분봉 CSV를 끌어다 놓거나 붙여 넣으세요. 날짜/시간, Open, High, Low, Close 열이 있으면 돼요.</p>
+      <input type="file" id="d-file" accept=".csv,text/csv" style="height:auto;padding:10px">
+      <textarea id="d-text" placeholder="Datetime,Open,High,Low,Close,Volume&#10;2026-12-15 09:30,360.1,361.0,359.8,360.7,120000"></textarea>
+      <div class="flex" style="margin-top:8px"><button class="btn" id="d-load">불러오기</button><button class="btn ghost" id="d-clear">지우기</button></div>
+      <p class="note" id="d-status">불러온 데이터 없음. 지금은 변동성 가정으로 시뮬레이션해요.</p>
+    </div>
+    <div class="card s5">
+      <h2>시가 범위 돌파 (마지막 거래일)</h2>
+      <label>시가 범위 (분)<input id="d-or" type="number" value="15"></label>
+      <ul class="chk" id="d-orb"><li class="dim">데이터를 불러오면 보여요.</li></ul>
+      <button class="btn ghost" id="d-use">이 신호로 매매 플랜 채우기</button>
+    </div>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const f2 = (v, d = 2) => v == null || !isFinite(v) ? "-" : Number(v).toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d});
+const usd = v => (v < 0 ? "-$" : "$") + f2(Math.abs(v));
+const cls = v => v > 0 ? "up" : v < 0 ? "dn" : "dim";
+const num = id => parseFloat($(id).value);
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+
+// ---------- tabs
+const tabs = [...document.querySelectorAll("nav button")];
+const show = t => { tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.t === t)); ["plan","edge","journal","data"].forEach(s => $(s).hidden = s !== t); redraw(); };
+tabs.forEach(b => b.addEventListener("click", () => { show(b.dataset.t); try { history.replaceState(null, "", "#" + b.dataset.t); } catch {} }));
+
+// ---------- settings memory (convenience only)
+const keep = ["p-sym","p-side","p-entry","p-stop","p-target","p-acct","p-risk","p-cap","p-min","p-vol","e-t","e-s","e-c","e-w","e-u","d-or"];
+try { const s = JSON.parse(localStorage.getItem("trader.inputs") || "{}"); keep.forEach(k => { if (s[k] != null) $(k).value = s[k]; }); } catch {}
+const saveInputs = () => { try { localStorage.setItem("trader.inputs", JSON.stringify(Object.fromEntries(keep.map(k => [k, $(k).value])))); } catch {} };
+
+// ---------- rng
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); while (!v) v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+
+// ---------- price data
+let bars = []; // {t:Date, day:"YYYY-MM-DD", o,h,l,c}
+let pool = null; // 1-bar log returns
+let barMin = 1;
+function parseCSV(txt) {
+  const lines = txt.trim().split(/\r?\n/).filter(Boolean);
+  if (lines.length < 3) throw new Error("행이 너무 적어요");
+  const head = lines[0].split(/[,;\t]/).map(h => h.trim().toLowerCase().replace(/"/g, ""));
+  const ix = k => head.findIndex(h => k.some(x => h === x || h.startsWith(x)));
+  const it = ix(["datetime","date","time","timestamp"]), io = ix(["open"]), ih = ix(["high"]), il = ix(["low"]), ic = ix(["close","adj close"]);
+  if ([it, io, ih, il, ic].some(i => i < 0)) throw new Error("날짜, Open, High, Low, Close 열을 찾지 못했어요");
+  const out = [];
+  for (const ln of lines.slice(1)) {
+    const c = ln.split(/[,;\t]/).map(x => x.trim().replace(/"/g, ""));
+    let raw = c[it]; if (/^\d{10}$/.test(raw)) raw = +raw * 1000; else if (/^\d{13}$/.test(raw)) raw = +raw;
+    const t = new Date(typeof raw === "number" ? raw : raw.replace(" ", "T"));
+    const o = +c[io], h = +c[ih], l = +c[il], cl = +c[ic];
+    if (isNaN(t) || ![o, h, l, cl].every(isFinite)) continue;
+    const day = `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`;
+    out.push({t, day, o, h, l, c: cl});
+  }
+  out.sort((a, b) => a.t - b.t);
+  if (out.length < 20) throw new Error("읽을 수 있는 행이 20개보다 적어요");
+  return out;
+}
+function setBars(b) {
+  bars = b;
+  const gaps = []; for (let i = 1; i < Math.min(b.length, 200); i++) if (b[i].day === b[i-1].day) gaps.push((b[i].t - b[i-1].t) / 60000);
+  gaps.sort((a, c) => a - c); barMin = gaps.length ? Math.max(1, gaps[gaps.length >> 1]) : 1;
+  const r = []; for (let i = 1; i < b.length; i++) if (b[i].day === b[i-1].day) { const x = Math.log(b[i].c / b[i-1].c); if (isFinite(x)) r.push(x); }
+  const m = r.reduce((a, c) => a + c, 0) / r.length; pool = r.map(x => x - m);
+  const days = [...new Set(b.map(x => x.day))];
+  $("d-status").textContent = `${b.length.toLocaleString()}개 봉, ${days.length}일, ${barMin}분봉으로 읽었어요. 시뮬레이션은 이 데이터의 실제 움직임을 사용해요.`;
+  $("p-volnote").textContent = `가격 데이터 ${days.length}일치(${barMin}분봉)의 실제 움직임으로 시뮬레이션해요. 변동성 입력은 쓰지 않아요.`;
+  $("e-coinnote").textContent = `동전 던지기 기준선은 불러온 ${days.length}일치 데이터에서 하루 한 번 무작위 시점·방향으로 진입해 계산해요.`;
+  orb();
+}
+$("d-file").addEventListener("change", e => { const f = e.target.files[0]; if (f) f.text().then(t => { $("d-text").value = t.slice(0, 200000); load(t); }); });
+$("d-load").addEventListener("click", () => load($("d-text").value));
+$("d-clear").addEventListener("click", () => { bars = []; pool = null; $("d-text").value = ""; $("d-status").textContent = "불러온 데이터 없음. 지금은 변동성 가정으로 시뮬레이션해요."; $("p-volnote").textContent = "변동성은 하루 기준 표준편차예요. 가격 데이터 탭에 CSV를 넣으면 실제 움직임으로 시뮬레이션해요."; $("d-orb").innerHTML = '<li class="dim">데이터를 불러오면 보여요.</li>'; });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("drop", e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) { show("data"); f.text().then(t => { $("d-text").value = t.slice(0, 200000); load(t); }); } });
+function load(t) { try { setBars(parseCSV(t)); } catch (err) { $("d-status").textContent = "읽지 못했어요: " + err.message; } }
+
+let orbSig = null;
+function orb() {
+  if (!bars.length) return;
+  const last = bars[bars.length - 1].day, day = bars.filter(b => b.day === last), mins = num("d-or") || 15;
+  const t0 = day[0].t, rng = day.filter(b => (b.t - t0) / 60000 < mins);
+  const hi = Math.max(...rng.map(b => b.h)), lo = Math.min(...rng.map(b => b.l));
+  orbSig = null;
+  for (const b of day) { if ((b.t - t0) / 60000 < mins) continue; if (b.c > hi) { orbSig = {side: "long", b, stop: lo}; break; } if (b.c < lo) { orbSig = {side: "short", b, stop: hi}; break; } }
+  const hm = d => d.toTimeString().slice(0, 5);
+  $("d-orb").innerHTML = `<li>${esc(last)} 시가 범위 <b class="num">${f2(lo)} - ${f2(hi)}</b> (첫 ${mins}분)</li>` + (orbSig
+    ? `<li class="${orbSig.side === "long" ? "up" : "dn"}">${hm(orbSig.b.t)} 봉이 범위 ${orbSig.side === "long" ? "위" : "아래"}에서 <b class="num">${f2(orbSig.b.c)}</b>에 마감했어요. 진입 신호, 손절 <span class="num">${f2(orbSig.stop)}</span>.</li>`
+    : `<li class="dim">아직 범위 밖에서 마감한 봉이 없어요. 기다리는 중.</li>`);
+}
+$("d-or").addEventListener("change", () => { saveInputs(); orb(); });
+$("d-use").addEventListener("click", () => {
+  if (!orbSig) return;
+  const e = orbSig.b.c, s = orbSig.stop, risk = Math.abs(e - s);
+  $("p-side").value = orbSig.side; $("p-entry").value = e.toFixed(2); $("p-stop").value = s.toFixed(2);
+  $("p-target").value = (orbSig.side === "long" ? e + 2 * risk : e - 2 * risk).toFixed(2);
+  const end = new Date(orbSig.b.t); end.setHours(16, 0, 0, 0); $("p-min").value = Math.max(5, Math.round((end - orbSig.b.t) / 60000));
+  show("plan"); plan(); runTM();
+});
+
+// ---------- simulation core
+function paths(entry, steps, n) {
+  // returns Float64Array per path lazily via callback to save memory
+  const volStep = (num("p-vol") || 2.5) / 100 / Math.sqrt(390);
+  return (cb) => {
+    for (let i = 0; i < n; i++) {
+      let p = entry;
+      for (let t = 0; t < steps; t++) {
+        const r = pool ? pool[(rnd() * pool.length) | 0] : gauss() * volStep;
+        p *= Math.exp(r);
+        if (cb(i, t, p) === false) break;
+      }
+    }
+  };
+}
+
+// ---------- plan
+function readPlan() {
+  return {sym: $("p-sym").value.trim().toUpperCase() || "-", side: $("p-side").value, e: num("p-entry"), s: num("p-stop"), t: num("p-target"),
+    acct: num("p-acct"), risk: num("p-risk"), cap: num("p-cap"), min: Math.max(1, num("p-min") || 1)};
+}
+function plan() {
+  saveInputs();
+  const P = readPlan(), long = P.side === "long", per = Math.abs(P.e - P.s);
+  const wrongSide = long ? !(P.s < P.e && P.t > P.e) : !(P.s > P.e && P.t < P.e);
+  const byRisk = per > 0 ? Math.floor(P.acct * P.risk / 100 / per) : 0, byCap = Math.floor(P.acct * P.cap / 100 / P.e);
+  const n = Math.max(0, Math.min(byRisk, byCap)), rr = per > 0 ? Math.abs(P.t - P.e) / per : NaN;
+  $("ps-n").textContent = isFinite(n) ? n.toLocaleString() : "-"; $("ps-v").textContent = usd(n * P.e); $("ps-l").textContent = usd(-n * per);
+  $("ps-rr").textContent = isFinite(rr) ? "1 : " + f2(rr) : "-"; $("ps-rr").className = "big " + (rr >= 1.5 ? "up" : "dn");
+  $("ps-why").textContent = byCap < byRisk ? `최대 비중 ${P.cap}% 한도 때문에 줄였어요. 위험 기준으로는 ${byRisk.toLocaleString()}주예요.` : `손절되면 계좌의 ${P.risk}%만 잃도록 맞췄어요.`;
+  const day = todayPnl(), limit = P.acct * 0.03;
+  const checks = [
+    [!wrongSide, wrongSide ? "손절/목표가 방향이 진입가와 맞지 않아요" : "손절과 목표 방향이 맞아요"],
+    [n > 0, n > 0 ? `손절 시 손실 ${usd(n * per)} (계좌의 ${f2(n * per / P.acct * 100, 1)}%)` : "살 수 있는 수량이 0주예요"],
+    [rr >= 1.5, `손익비 1:${f2(rr)} ${rr >= 1.5 ? "(1.5 이상)" : "는 1.5보다 낮아요"}`],
+    [-day < limit, -day < limit ? `오늘 실현 손익 ${usd(day)}, 일일 손실 한도 ${usd(-limit)}까지 여유 있어요` : "오늘 일일 손실 한도(3%)에 도달했어요. 오늘은 그만"],
+    [openCount() < 3, `열린 포지션 ${openCount()}개 (최대 3개)`],
+  ];
+  const ok = checks.every(c => c[0]);
+  $("rk-v").textContent = ok ? "통과" : "차단"; $("rk-v").className = "verdict " + (ok ? "up" : "dn");
+  $("rk-list").innerHTML = checks.map(([g, t]) => `<li class="${g ? "up" : "dn"}">${g ? "✓" : "✕"} ${esc(t)}</li>`).join("");
+  const sign = long ? 1 : -1, t1 = P.e + sign * per;
+  $("ex-list").innerHTML = [
+    `진입 <b class="num">${f2(P.e)}</b> · 손절 <b class="num dn">${f2(P.s)}</b> · 목표 <b class="num up">${f2(P.t)}</b>`,
+    `1R <span class="num">${f2(t1)}</span>에서 절반 청산, 손절을 본전 <span class="num">${f2(P.e)}</span>으로 올려요`,
+    `나머지는 <span class="num">${f2(P.t)}</span>에서 청산, 또는 5분봉이 VWAP 반대로 마감하면 청산`,
+    "15:55까지 둘 다 안 닿으면 전부 정리",
+  ].map(x => `<li>${x}</li>`).join("");
+  return {P, n, ok};
+}
+
+let tm = null;
+function runTM() {
+  const {P} = plan(); const long = P.side === "long";
+  if (!(P.e > 0 && P.s > 0 && P.t > 0)) return;
+  const N = 10000, steps = Math.max(1, Math.round(P.min / (pool ? barMin : 1)));
+  seed = 7;
+  const hitT = new Uint8Array(N), hitS = new Uint8Array(N), finals = new Float64Array(N);
+  const keepEvery = Math.max(1, Math.floor(steps / 80)), sampleIdx = new Set(Array.from({length: 120}, (_, i) => Math.floor(i * N / 120)));
+  const samples = new Map(), fanCols = Math.floor(steps / keepEvery) + 1, fan = Array.from({length: fanCols}, () => []);
+  const fanStride = 10; // every 10th path feeds the percentile fan
+  let last = new Float64Array(N);
+  paths(P.e, steps, N)((i, t, p) => {
+    if (t === 0) { if (sampleIdx.has(i)) samples.set(i, [P.e]); if (i % fanStride === 0) fan[0].push(P.e); }
+    last[i] = p;
+    if (t % keepEvery === keepEvery - 1) { const col = (t + 1) / keepEvery; if (samples.has(i)) samples.get(i).push(p); if (i % fanStride === 0 && fan[col]) fan[col].push(p); }
+    if (!hitT[i] && !hitS[i]) {
+      if (long ? p <= P.s : p >= P.s) hitS[i] = 1; else if (long ? p >= P.t : p <= P.t) hitT[i] = 1;
+    }
+  });
+  let tf = 0, sf = 0, sumR = 0; const risk = Math.abs(P.e - P.s), rew = Math.abs(P.t - P.e);
+  for (let i = 0; i < N; i++) { if (hitT[i]) { tf++; sumR += rew / risk; } else if (hitS[i]) { sf++; sumR -= 1; } else sumR += (last[i] - P.e) / risk * (long ? 1 : -1); }
+  const q = (arr, k) => { const s = [...arr].sort((a, b) => a - b); return s[Math.floor(k * (s.length - 1))]; };
+  tm = {P, N, tf: tf / N * 100, sf: sf / N * 100, nf: (N - tf - sf) / N * 100, er: sumR / N, samples: [...samples.values()],
+    fan: ["0.05", "0.5", "0.95"].map(k => fan.filter(c => c.length).map(c => q(c, +k))), need: risk / (risk + rew) * 100};
+  [["tm-t", "tm-tb", tm.tf], ["tm-s", "tm-sb", tm.sf], ["tm-n", "tm-nb", tm.nf]].forEach(([a, b, v]) => { $(a).textContent = f2(v, 1) + "%"; $(b).style.width = v + "%"; });
+  $("tm-e").textContent = (tm.er >= 0 ? "+" : "") + f2(tm.er) + "R"; $("tm-e").className = "big " + cls(tm.er);
+  $("tm-meta").textContent = `· ${P.sym} · 10,000번 · 마감까지 ${P.min}분 · ${pool ? "실제 데이터 기반" : "변동성 " + $("p-vol").value + "% 가정"}`;
+  drawFan();
+}
+$("p-run").addEventListener("click", runTM);
+document.querySelectorAll("#plan input, #plan select").forEach(el => el.addEventListener("input", plan));
+
+// ---------- canvas helpers
+function setup(cv) { const dpr = devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute("height"); cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + "px"; const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.font = "12px ui-monospace, monospace"; return [g, w, h]; }
+function line(g, pts, col, wd = 1.2, blur = 8, a = 1) { g.save(); g.globalAlpha = a; g.strokeStyle = col; g.lineWidth = wd; g.shadowColor = col; g.shadowBlur = blur; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.restore(); }
+function drawFan() {
+  const cv = $("fan"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  if (!tm) { g.fillStyle = "#7d8fa1"; g.fillText("‘10,000번 시뮬레이션’을 누르세요.", 10, 24); return; }
+  const {P} = tm, all = tm.samples.flat().concat([P.t, P.s]), lo = Math.min(...all), hi = Math.max(...all), R = 58, len = tm.samples[0].length;
+  const X = i => 6 + (w - R - 6) * i / (len - 1), Y = v => 10 + (h - 30) * (1 - (v - lo) / (hi - lo || 1));
+  for (let i = 0; i <= 4; i++) { const y = 10 + (h - 30) * i / 4; g.strokeStyle = "#141d27"; g.beginPath(); g.moveTo(6, y); g.lineTo(w - R, y); g.stroke(); g.fillStyle = "#7d8fa1"; g.fillText(f2(hi - (hi - lo) * i / 4), w - R + 4, y + 4); }
+  const long = P.side === "long";
+  tm.samples.forEach(p => { const up = long ? p[p.length - 1] >= P.e : p[p.length - 1] <= P.e; line(g, p.map((v, i) => [X(i), Y(v)]), up ? "#3fd8f2" : "#ff3b62", .7, 4, .25); });
+  const [p5, p50, p95] = tm.fan, FX = i => 6 + (w - R - 6) * i / (p50.length - 1);
+  g.fillStyle = "rgba(160,140,255,.1)"; g.beginPath(); p95.forEach((v, i) => i ? g.lineTo(FX(i), Y(v)) : g.moveTo(FX(i), Y(v))); for (let i = p5.length - 1; i >= 0; i--) g.lineTo(FX(i), Y(p5[i])); g.fill();
+  line(g, p50.map((v, i) => [FX(i), Y(v)]), "#ffffff", 1.6, 10);
+  [[P.t, "#2bff8f", "목표"], [P.s, "#ff3b62", "손절"], [P.e, "#ffbd2e", "진입"]].forEach(([v, c, t]) => { g.save(); g.setLineDash([5, 4]); line(g, [[6, Y(v)], [w - R, Y(v)]], c, 1, 10); g.restore(); g.fillStyle = c; g.fillText(`${t} ${f2(v)}`, 10, Y(v) - 5); });
+  g.fillStyle = "#7d8fa1"; g.fillText("지금", 6, h - 4); g.fillText("장 마감", w - R - 52, h - 4);
+}
+
+// ---------- edge check
+function edge() {
+  saveInputs();
+  const T = num("e-t"), S = num("e-s"), C = num("e-c") || 0, W = num("e-w");
+  const need = (S + C) / (T + S) * 100, exp = W / 100 * T - (1 - W / 100) * S - C;
+  const dead = !(exp > 0);
+  $("e-v").textContent = dead ? "DEAD EDGE" : "EDGE"; $("e-v").className = "verdict " + (dead ? "dn" : "up");
+  $("e-why").innerHTML = `승률 <b class="up num">${f2(W, 1)}%</b>, 손익분기에 필요한 승률 <b class="dn num">${f2(need, 1)}%</b>. 거래당 기대값 <b class="num ${cls(exp)}">${f2(exp, 3)}</b>. 손실 한 번을 메우려면 이익 <b class="num">${f2((S + C) / Math.max(1e-9, T - C), 1)}</b>번이 필요해요.`;
+  drawGauge(W, need);
+  return {T, S, C, need};
+}
+function drawGauge(win, need) {
+  const cv = $("gauge"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  const lo = Math.max(0, Math.floor(Math.min(win, need) / 10) * 10 - 10), A = x => Math.PI + (Math.min(100, Math.max(lo, x)) - lo) / (100 - lo) * Math.PI;
+  const cx = w / 2, cy = h - 24, R = Math.min(w / 2 - 24, h - 44);
+  g.lineWidth = 12; g.strokeStyle = "#1b2633"; g.beginPath(); g.arc(cx, cy, R, Math.PI, 2 * Math.PI); g.stroke();
+  g.save(); g.strokeStyle = "#2bff8f"; g.shadowColor = "#2bff8f"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, Math.PI, A(Math.min(win, need))); g.stroke(); g.restore();
+  g.save(); g.strokeStyle = "#ff3b62"; g.shadowColor = "#ff3b62"; g.shadowBlur = 12; g.beginPath(); g.arc(cx, cy, R, A(need), 2 * Math.PI); g.stroke(); g.restore();
+  const a = A(win); line(g, [[cx, cy], [cx + Math.cos(a) * (R - 18), cy + Math.sin(a) * (R - 18)]], "#fff", 2, 10);
+  g.fillStyle = "#7d8fa1"; g.fillText(String(lo), cx - R - 6, cy + 18); g.fillText("100", cx + R - 12, cy + 18);
+  g.font = "bold 18px ui-monospace, monospace"; g.fillStyle = "#2bff8f"; g.fillText("이김 " + f2(win, 1) + "%", 4, 20); g.fillStyle = "#ff3b62"; const t = "필요 " + f2(need, 1) + "%"; g.fillText(t, w - 4 - g.measureText(t).width, 20);
+}
+function coinRun(Tpct, Spct, Cpct, runs = 20) {
+  // targets/stops as % of price. One random entry per session.
+  seed = 11; const res = [];
+  const days = bars.length ? Object.values(bars.reduce((m, b) => ((m[b.day] ||= []).push(b), m), {})) : null;
+  const volStep = (num("p-vol") || 2.5) / 100 / Math.sqrt(390);
+  for (let r = 0; r < runs; r++) {
+    const nS = days ? days.length : 60;
+    for (let d = 0; d < nS; d++) {
+      const s = rnd() < .5 ? 1 : -1;
+      let out = null;
+      if (days) {
+        const day = days[d]; if (day.length < 5) continue;
+        const i = (rnd() * (day.length - 2)) | 0, e = day[i].c, tg = e * (1 + s * Tpct / 100), st = e * (1 - s * Spct / 100);
+        for (const b of day.slice(i + 1)) { if (s === 1 ? b.l <= st : b.h >= st) { out = -Spct; break; } if (s === 1 ? b.h >= tg : b.l <= tg) { out = Tpct; break; } }
+        if (out == null) out = (day[day.length - 1].c / e - 1) * 100 * s;
+      } else {
+        const steps = 30 + ((rnd() * 330) | 0); let lp = 0;
+        for (let t = 0; t < steps; t++) { lp += gauss() * volStep; const pct = (Math.exp(lp) - 1) * 100 * s; if (pct <= -Spct) { out = -Spct; break; } if (pct >= Tpct) { out = Tpct; break; } }
+        if (out == null) out = (Math.exp(lp) - 1) * 100 * s;
+      }
+      res.push(out - Cpct);
+    }
+  }
+  const wins = res.filter(x => x > 0).length;
+  return {win: wins / res.length * 100, exp: res.reduce((a, c) => a + c, 0) / res.length, curve: res.slice(0, days ? days.length : 60), real: !!days};
+}
+$("e-run").addEventListener("click", edge);
+$("e-coin").addEventListener("click", () => {
+  const {T, S, C} = edge();
+  // inputs may be points: convert to % of the entry price on the plan tab when they look like points
+  const px = num("p-entry") || 100, isPts = $("e-u").value === "pt", k = isPts ? 100 / px : 1;
+  const Tp = T * k, Sp = S * k, Cp = C * k;
+  const r = coinRun(Tp, Sp, Cp);
+  $("c-w").textContent = f2(r.win, 1) + "%"; $("c-e").textContent = f2(r.exp, 3) + "%"; $("c-e").className = "big " + cls(r.exp);
+  $("c-why").textContent = `${isPts ? `포인트를 진입가 ${f2(px)} 기준 %로 바꿔서 ` : ""}목표 +${f2(Tp, 3)}%, 손절 -${f2(Sp, 3)}%로 ${r.real ? "불러온 데이터에서" : "변동성 가정으로"} 무작위 진입했어요. 무작위로도 이 정도 승률이 나오면 승률은 실력의 증거가 아니에요.`;
+  const cv = $("coin"), [g, w, h] = setup(cv); let acc = 0; const cp = [0, ...r.curve.map(x => acc += x)];
+  const lo = Math.min(...cp), hi = Math.max(...cp), X = i => 4 + (w - 8) * i / (cp.length - 1), Y = v => 6 + (h - 12) * (1 - (v - lo) / (hi - lo || 1));
+  g.save(); g.setLineDash([2, 4]); line(g, [[0, Y(0)], [w, Y(0)]], "#7d8fa1", 1, 0); g.restore();
+  line(g, cp.map((v, i) => [X(i), Y(v)]), cp[cp.length - 1] >= 0 ? "#2bff8f" : "#ff3b62", 1.6, 10);
+  const combos = [];
+  for (const tm_ of [1, 2, 5, 10]) for (const sm of [1, .5, .25]) combos.push([Tp * tm_, Sp * sm]);
+  $("e-grid").innerHTML = combos.map(([t, s]) => { const x = coinRun(t, s, Cp, 6), nd = (s + Cp) / (t + s) * 100;
+    const v = x.exp <= 0 ? '<span class="dn">DEAD</span>' : x.exp < 0.02 ? '<span class="am">잡음 수준</span>' : '<span class="up">EDGE</span>';
+    return `<tr><td class="num">+${f2(t, 3)}%</td><td class="num">-${f2(s, 3)}%</td><td class="num dn">${nd >= 100 ? "100% 초과 (불가능)" : f2(nd, 1) + "%"}</td><td class="num up">${f2(x.win, 1)}%</td><td class="num ${cls(x.exp)}">${f2(x.exp, 3)}%</td><td>${v}</td></tr>`; }).join("");
+});
+
+// ---------- journal (db when available, else this browser)
+const SAMPLE = [
+  {id: "s1", date: "2026-12-10", sym: "TSLA", side: "long", qty: 40, entry: 351.2, stop: 348.4, target: 356.8, exit: 356.8, note: "예시: 시가 범위 돌파", sample: true},
+  {id: "s2", date: "2026-12-11", sym: "NVDA", side: "short", qty: 60, entry: 182.5, stop: 184.1, target: 179.3, exit: 184.1, note: "예시: 손절", sample: true},
+  {id: "s3", date: "2026-12-12", sym: "AMD", side: "long", qty: 80, entry: 142.1, stop: 140.9, target: 144.5, exit: 143.0, note: "예시: 마감 전 정리", sample: true},
+];
+let trades = [], db = null;
+try { trades = JSON.parse(localStorage.getItem("trader.trades") || "null") || SAMPLE.slice(); } catch { trades = SAMPLE.slice(); }
+const pnl = t => t.exit == null ? null : (t.exit - t.entry) * t.qty * (t.side === "long" ? 1 : -1);
+const rmult = t => t.exit == null || !t.stop ? null : pnl(t) / (Math.abs(t.entry - t.stop) * t.qty);
+const openCount = () => trades.filter(t => t.exit == null && !t.sample).length;
+const todayPnl = () => trades.filter(t => t.closed === today()).reduce((a, t) => a + (pnl(t) || 0), 0);
+function persist(t, del) {
+  try { localStorage.setItem("trader.trades", JSON.stringify(trades)); } catch {}
+  if (db && t) { const d = db.doc("trades/" + t.id); (del ? d.delete() : d.set(t)).catch(() => {}); }
+}
+function renderJournal() {
+  const closed = trades.filter(t => t.exit != null), ps = closed.map(pnl), wins = ps.filter(x => x > 0), loss = ps.filter(x => x <= 0);
+  const gw = wins.reduce((a, c) => a + c, 0), gl = -loss.reduce((a, c) => a + c, 0), rs = closed.map(rmult).filter(x => x != null);
+  const net = gw - gl, aw = wins.length ? gw / wins.length : 0, al = loss.length ? gl / loss.length : 0, need = aw + al ? al / (aw + al) * 100 : null;
+  const k = [["거래 수", closed.length, ""], ["순손익", usd(net), cls(net)], ["승률", closed.length ? f2(wins.length / closed.length * 100, 1) + "%" : "-", ""],
+    ["필요 승률", need != null ? f2(need, 1) + "%" : "-", "dim"], ["손익비(PF)", gl ? f2(gw / gl) : "-", ""], ["평균 R", rs.length ? f2(rs.reduce((a, c) => a + c, 0) / rs.length) : "-", ""],
+    ["판정", !closed.length ? "-" : net > 0 ? (closed.length < 30 ? "EDGE (표본 부족)" : "EDGE") : "DEAD EDGE", net > 0 ? "up" : "dn"]];
+  $("j-kpis").innerHTML = k.map(([a, b, c]) => `<div class="kpi"><span>${a}</span><b class="big ${c}">${esc(b)}</b></div>`).join("");
+  $("j-rows").innerHTML = trades.slice().reverse().map(t => {
+    const p = pnl(t), r = rmult(t);
+    const exitCell = t.exit != null ? `<span class="num">${f2(t.exit)}</span>` : `<span class="flex"><input data-x="${esc(t.id)}" type="number" step="0.01" placeholder="청산가" style="width:110px;height:40px"><button class="btn red" data-c="${esc(t.id)}" style="height:40px">청산</button></span>`;
+    return `<tr><td>${esc(t.date)}${t.sample ? ' <span class="dim">(예시)</span>' : ""}</td><td>${esc(t.sym)}</td><td class="${t.side === "long" ? "up" : "dn"}">${t.side === "long" ? "Long" : "Short"}</td><td class="num">${esc(t.qty)}</td><td class="num">${f2(t.entry)}</td><td class="num">${t.stop ? f2(t.stop) : "-"} / ${t.target ? f2(t.target) : "-"}</td><td>${exitCell}</td><td class="num ${cls(p)}">${p == null ? "-" : usd(p)}</td><td class="num ${cls(r)}">${r == null ? "-" : f2(r)}</td><td><button class="btn ghost" data-d="${esc(t.id)}" style="height:40px" aria-label="삭제">삭제</button></td></tr>`;
+  }).join("") || `<tr><td colspan="10" class="dim">아직 거래가 없어요.</td></tr>`;
+  drawEq(closed);
+}
+function drawEq(closed) {
+  const cv = $("eq"); if (!cv.clientWidth) return; const [g, w, h] = setup(cv);
+  if (!closed.length) { g.fillStyle = "#7d8fa1"; g.fillText("청산한 거래가 생기면 그려져요.", 10, 24); return; }
+  let acc = 0; const v = [0, ...closed.map(t => acc += pnl(t))], lo = Math.min(...v), hi = Math.max(...v);
+  const X = i => 6 + (w - 12) * i / Math.max(1, v.length - 1), Y = x => 10 + (h - 20) * (1 - (x - lo) / (hi - lo || 1)), col = acc >= 0 ? "#2bff8f" : "#ff3b62";
+  const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, col + "55"); gr.addColorStop(1, col + "00");
+  g.fillStyle = gr; g.beginPath(); g.moveTo(X(0), Y(lo)); v.forEach((x, i) => g.lineTo(X(i), Y(x))); g.lineTo(X(v.length - 1), Y(lo)); g.fill();
+  g.save(); g.setLineDash([2, 4]); line(g, [[0, Y(0)], [w, Y(0)]], "#7d8fa1", 1, 0); g.restore();
+  line(g, v.map((x, i) => [X(i), Y(x)]), col, 1.8, 12); g.fillStyle = col; g.fillText(usd(acc), w - 90, 18);
+}
+function addTrade(t) { trades.push(t); persist(t); renderJournal(); plan(); }
+$("j-add").addEventListener("click", () => {
+  const e = num("j-in"), q = num("j-qty"); if (!(e > 0 && q > 0)) { $("j-in").focus(); return; }
+  addTrade({id: Date.now().toString(36), date: today(), sym: $("j-sym").value.trim().toUpperCase() || "-", side: $("j-side").value, qty: q, entry: e, stop: num("j-stop") || null, target: num("j-tgt") || null, exit: null, note: $("j-note").value});
+  $("j-note").value = "";
+});
+$("p-book").addEventListener("click", () => {
+  const {P, n} = plan(); if (!(n > 0)) return;
+  addTrade({id: Date.now().toString(36), date: today(), sym: P.sym, side: P.side, qty: n, entry: P.e, stop: P.s, target: P.t, exit: null, note: "매매 플랜에서 기록"});
+  show("journal");
+});
+$("j-rows").addEventListener("click", e => {
+  const c = e.target.dataset.c, d = e.target.dataset.d;
+  if (c) { const t = trades.find(x => x.id === c), x = parseFloat(document.querySelector(`[data-x="${CSS.escape(c)}"]`).value); if (t && x > 0) { t.exit = x; t.closed = today(); persist(t); renderJournal(); plan(); } }
+  if (d) { const t = trades.find(x => x.id === d); trades = trades.filter(x => x.id !== d); persist(t, true); renderJournal(); plan(); }
+});
+
+// ---------- db hookup (optional)
+(async () => {
+  try {
+    if (!window.claude?.use) return;
+    const h = await claude.use("db"); if (!h) return;
+    const timer = setTimeout(() => {}, 10000);
+    const snap = await h.collection("trades").get(); clearTimeout(timer);
+    db = h; $("store").textContent = "저장: Claude 계정";
+    if (snap.docs.length) { trades = snap.docs.map(s => ({...s.data()})).sort((a, b) => String(a.id).localeCompare(String(b.id))); }
+    else if (!snap.metadata?.fromCache) { trades.filter(t => !t.sample).forEach(t => db.doc("trades/" + t.id).set(t).catch(() => {})); }
+    renderJournal(); plan();
+  } catch {}
+})();
+
+function redraw() { drawFan(); renderJournal(); if ($("e-v").textContent !== "-") edge(); }
+const ro = new ResizeObserver(() => redraw()); ro.observe(document.querySelector("main"));
+const start = (location.hash || "").slice(1); show(["plan","edge","journal","data"].includes(start) ? start : "plan");
+plan(); runTM(); edge(); renderJournal();
+}
+</script>
+</body>
+</html>
