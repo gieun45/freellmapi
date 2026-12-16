@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "ଲାଇଭ",
+      "stats": "ଗେଟୱେ · 24 ଘଣ୍ଟା",
+      "requests": "ଅନୁରୋଧ",
+      "success": "ସଫଳତା",
+      "latency": "ହାରାହାରି ବିଳମ୍ବ",
+      "tokens": "ଟୋକେନ",
+      "memory": "ସ୍ମୃତି କୋର",
+      "conversation": "କଥାବାର୍ତ୍ତା",
+      "model": "ମଡେଲ",
+      "voiceIn": "ସ୍ୱର ଇନପୁଟ",
+      "voiceOut": "ସ୍ୱର ଆଉଟପୁଟ",
+      "facts": "{count}ଟି ତଥ୍ୟ",
+      "messages": "{count}ଟି ବାର୍ତ୍ତା",
+      "gateway": "ଗେଟୱେ",
+      "browser": "ବ୍ରାଉଜର",
+      "online": "ଅନଲାଇନ ଅଛି ଏବଂ ଶୁଣୁଛି।",
+      "standby": "ପ୍ରସ୍ତୁତ। କଥା ହେବାକୁ କଲ ଦବାନ୍ତୁ।"
+    }
   }
 }

@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "زنده",
+      "stats": "درگاه · ۲۴ ساعت",
+      "requests": "درخواست‌ها",
+      "success": "موفقیت",
+      "latency": "میانگین تأخیر",
+      "tokens": "توکن‌ها",
+      "memory": "هسته حافظه",
+      "conversation": "گفتگو",
+      "model": "مدل",
+      "voiceIn": "ورودی صدا",
+      "voiceOut": "خروجی صدا",
+      "facts": "{count} مورد حافظه",
+      "messages": "{count} پیام",
+      "gateway": "درگاه",
+      "browser": "مرورگر",
+      "online": "آنلاین و در حال گوش دادن.",
+      "standby": "در حالت آماده. برای صحبت روی تماس بزنید."
+    }
   }
 }

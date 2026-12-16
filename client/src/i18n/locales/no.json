@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Direkte",
+      "stats": "Gateway · 24 t",
+      "requests": "Forespørsler",
+      "success": "Suksess",
+      "latency": "Snittforsinkelse",
+      "tokens": "Tokens",
+      "memory": "Minnekjerne",
+      "conversation": "Samtale",
+      "model": "Modell",
+      "voiceIn": "Stemme inn",
+      "voiceOut": "Stemme ut",
+      "facts": "{count} fakta",
+      "messages": "{count} meldinger",
+      "gateway": "Gateway",
+      "browser": "Nettleser",
+      "online": "På nett og lytter.",
+      "standby": "Klar. Trykk på Ring for å snakke."
+    }
   }
 }

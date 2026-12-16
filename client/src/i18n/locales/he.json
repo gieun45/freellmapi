@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "חי",
+      "stats": "שער · 24 שעות",
+      "requests": "בקשות",
+      "success": "הצלחה",
+      "latency": "השהיה ממוצעת",
+      "tokens": "טוקנים",
+      "memory": "ליבת זיכרון",
+      "conversation": "שיחה",
+      "model": "מודל",
+      "voiceIn": "קול נכנס",
+      "voiceOut": "קול יוצא",
+      "facts": "{count} עובדות",
+      "messages": "{count} הודעות",
+      "gateway": "שער",
+      "browser": "דפדפן",
+      "online": "מחובר ומקשיב.",
+      "standby": "בהמתנה. הקישו על התקשר כדי לדבר."
+    }
   }
 }

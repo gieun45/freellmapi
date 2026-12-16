@@ -1443,6 +1443,25 @@
     "micDenied": "마이크를 열 수 없습니다: {reason}",
     "replyFailed": "비서가 답하지 못했어요: {reason}",
     "transcribeFailed": "음성을 인식하지 못했어요: {reason}",
-    "speechFailed": "음성 출력 실패: {reason}"
+    "speechFailed": "음성 출력 실패: {reason}",
+    "hud": {
+      "live": "라이브",
+      "stats": "게이트웨이 · 24시간",
+      "requests": "요청",
+      "success": "성공률",
+      "latency": "평균 지연",
+      "tokens": "토큰",
+      "memory": "기억 코어",
+      "conversation": "대화",
+      "model": "모델",
+      "voiceIn": "음성 입력",
+      "voiceOut": "음성 출력",
+      "facts": "기억 {count}개",
+      "messages": "메시지 {count}개",
+      "gateway": "게이트웨이",
+      "browser": "브라우저",
+      "online": "연결됨, 듣고 있어요.",
+      "standby": "대기 중이에요. 통화를 눌러 말해 보세요."
+    }
   }
 }

@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Na żywo",
+      "stats": "Bramka · 24 h",
+      "requests": "Żądania",
+      "success": "Sukces",
+      "latency": "Śr. opóźnienie",
+      "tokens": "Tokeny",
+      "memory": "Rdzeń pamięci",
+      "conversation": "Rozmowa",
+      "model": "Model",
+      "voiceIn": "Wejście głosowe",
+      "voiceOut": "Wyjście głosowe",
+      "facts": "Fakty: {count}",
+      "messages": "Wiadomości: {count}",
+      "gateway": "Bramka",
+      "browser": "Przeglądarka",
+      "online": "Online i słucham.",
+      "standby": "W gotowości. Naciśnij Zadzwoń, aby mówić."
+    }
   }
 }

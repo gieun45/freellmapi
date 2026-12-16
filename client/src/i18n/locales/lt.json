@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Tiesiogiai",
+      "stats": "Šliuzas · 24 val.",
+      "requests": "Užklausos",
+      "success": "Sėkmė",
+      "latency": "Vid. delsa",
+      "tokens": "Žetonai",
+      "memory": "Atminties branduolys",
+      "conversation": "Pokalbis",
+      "model": "Modelis",
+      "voiceIn": "Balso įvestis",
+      "voiceOut": "Balso išvestis",
+      "facts": "Faktų: {count}",
+      "messages": "Žinučių: {count}",
+      "gateway": "Šliuzas",
+      "browser": "Naršyklė",
+      "online": "Prisijungęs ir klausausi.",
+      "standby": "Laukiu. Paspauskite Skambinti ir kalbėkite."
+    }
   }
 }

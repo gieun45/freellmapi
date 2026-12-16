@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "ライブ",
+      "stats": "ゲートウェイ · 24時間",
+      "requests": "リクエスト",
+      "success": "成功率",
+      "latency": "平均レイテンシ",
+      "tokens": "トークン",
+      "memory": "記憶コア",
+      "conversation": "会話",
+      "model": "モデル",
+      "voiceIn": "音声入力",
+      "voiceOut": "音声出力",
+      "facts": "記憶 {count} 件",
+      "messages": "メッセージ {count} 件",
+      "gateway": "ゲートウェイ",
+      "browser": "ブラウザ",
+      "online": "オンライン、聞いています。",
+      "standby": "待機中。通話を押して話しかけてください。"
+    }
   }
 }

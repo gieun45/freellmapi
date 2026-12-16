@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Live",
+      "stats": "Gateway · 24 oras",
+      "requests": "Mga request",
+      "success": "Tagumpay",
+      "latency": "Avg na latency",
+      "tokens": "Mga token",
+      "memory": "Memory core",
+      "conversation": "Usapan",
+      "model": "Modelo",
+      "voiceIn": "Boses papasok",
+      "voiceOut": "Boses palabas",
+      "facts": "{count} na alaala",
+      "messages": "{count} na mensahe",
+      "gateway": "Gateway",
+      "browser": "Browser",
+      "online": "Online at nakikinig.",
+      "standby": "Naka-standby. Pindutin ang Tawag para magsalita."
+    }
   }
 }

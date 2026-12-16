@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Наживо",
+      "stats": "Шлюз · 24 год",
+      "requests": "Запити",
+      "success": "Успіх",
+      "latency": "Сер. затримка",
+      "tokens": "Токени",
+      "memory": "Ядро пам’яті",
+      "conversation": "Розмова",
+      "model": "Модель",
+      "voiceIn": "Голосовий ввід",
+      "voiceOut": "Голосовий вивід",
+      "facts": "Фактів: {count}",
+      "messages": "Повідомлень: {count}",
+      "gateway": "Шлюз",
+      "browser": "Браузер",
+      "online": "У мережі й слухаю.",
+      "standby": "Очікування. Натисніть «Зателефонувати», щоб говорити."
+    }
   }
 }

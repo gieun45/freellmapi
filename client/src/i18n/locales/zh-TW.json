@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "即時",
+      "stats": "閘道 · 24小時",
+      "requests": "請求",
+      "success": "成功率",
+      "latency": "平均延遲",
+      "tokens": "權杖",
+      "memory": "記憶核心",
+      "conversation": "對話",
+      "model": "模型",
+      "voiceIn": "語音輸入",
+      "voiceOut": "語音輸出",
+      "facts": "{count} 則記憶",
+      "messages": "{count} 則訊息",
+      "gateway": "閘道",
+      "browser": "瀏覽器",
+      "online": "在線，正在聆聽。",
+      "standby": "待命中。按「通話」開始說話。"
+    }
   }
 }

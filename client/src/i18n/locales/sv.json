@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Live",
+      "stats": "Gateway · 24 h",
+      "requests": "Förfrågningar",
+      "success": "Lyckade",
+      "latency": "Snittlatens",
+      "tokens": "Tokens",
+      "memory": "Minneskärna",
+      "conversation": "Samtal",
+      "model": "Modell",
+      "voiceIn": "Röst in",
+      "voiceOut": "Röst ut",
+      "facts": "{count} fakta",
+      "messages": "{count} meddelanden",
+      "gateway": "Gateway",
+      "browser": "Webbläsare",
+      "online": "Online och lyssnar.",
+      "standby": "Redo. Tryck på Ring för att prata."
+    }
   }
 }

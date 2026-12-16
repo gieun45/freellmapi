@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Kai tsaye",
+      "stats": "Ƙofa · awa 24",
+      "requests": "Buƙatu",
+      "success": "Nasara",
+      "latency": "Matsakaicin jinkiri",
+      "tokens": "Alamomi",
+      "memory": "Cibiyar tunani",
+      "conversation": "Tattaunawa",
+      "model": "Samfuri",
+      "voiceIn": "Murya shiga",
+      "voiceOut": "Murya fita",
+      "facts": "Bayanai {count}",
+      "messages": "Saƙonni {count}",
+      "gateway": "Ƙofa",
+      "browser": "Mai bincike",
+      "online": "A kan layi ina saurare.",
+      "standby": "A shirye. Danna Kira don yin magana."
+    }
   }
 }

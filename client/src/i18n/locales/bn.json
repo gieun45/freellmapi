@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "লাইভ",
+      "stats": "গেটওয়ে · ২৪ ঘণ্টা",
+      "requests": "অনুরোধ",
+      "success": "সাফল্য",
+      "latency": "গড় বিলম্ব",
+      "tokens": "টোকেন",
+      "memory": "স্মৃতি কোর",
+      "conversation": "কথোপকথন",
+      "model": "মডেল",
+      "voiceIn": "ভয়েস ইনপুট",
+      "voiceOut": "ভয়েস আউটপুট",
+      "facts": "{count}টি তথ্য",
+      "messages": "{count}টি বার্তা",
+      "gateway": "গেটওয়ে",
+      "browser": "ব্রাউজার",
+      "online": "অনলাইনে আছি, শুনছি।",
+      "standby": "প্রস্তুত। কথা বলতে কল চাপুন।"
+    }
   }
 }

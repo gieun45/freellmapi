@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "直播",
+      "stats": "网关 · 24小时",
+      "requests": "请求",
+      "success": "成功率",
+      "latency": "平均延迟",
+      "tokens": "令牌",
+      "memory": "记忆核心",
+      "conversation": "对话",
+      "model": "模型",
+      "voiceIn": "语音输入",
+      "voiceOut": "语音输出",
+      "facts": "{count} 条记忆",
+      "messages": "{count} 条消息",
+      "gateway": "网关",
+      "browser": "浏览器",
+      "online": "在线，正在聆听。",
+      "standby": "待命中。按“通话”开始说话。"
+    }
   }
 }

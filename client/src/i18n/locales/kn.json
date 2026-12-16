@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "ಲೈವ್",
+      "stats": "ಗೇಟ್‌ವೇ · 24 ಗಂ",
+      "requests": "ವಿನಂತಿಗಳು",
+      "success": "ಯಶಸ್ಸು",
+      "latency": "ಸರಾಸರಿ ವಿಳಂಬ",
+      "tokens": "ಟೋಕನ್‌ಗಳು",
+      "memory": "ಸ್ಮರಣೆ ಕೋರ್",
+      "conversation": "ಸಂಭಾಷಣೆ",
+      "model": "ಮಾದರಿ",
+      "voiceIn": "ಧ್ವನಿ ಇನ್‌ಪುಟ್",
+      "voiceOut": "ಧ್ವನಿ ಔಟ್‌ಪುಟ್",
+      "facts": "{count} ಸಂಗತಿಗಳು",
+      "messages": "{count} ಸಂದೇಶಗಳು",
+      "gateway": "ಗೇಟ್‌ವೇ",
+      "browser": "ಬ್ರೌಸರ್",
+      "online": "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿದ್ದೇನೆ, ಕೇಳುತ್ತಿದ್ದೇನೆ.",
+      "standby": "ಸಿದ್ಧ. ಮಾತನಾಡಲು ಕರೆ ಒತ್ತಿ."
+    }
   }
 }

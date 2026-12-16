@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "პირდაპირ",
+      "stats": "კარიბჭე · 24 სთ",
+      "requests": "მოთხოვნები",
+      "success": "წარმატება",
+      "latency": "საშ. დაყოვნება",
+      "tokens": "ტოკენები",
+      "memory": "მეხსიერების ბირთვი",
+      "conversation": "საუბარი",
+      "model": "მოდელი",
+      "voiceIn": "ხმის შეყვანა",
+      "voiceOut": "ხმის გამოტანა",
+      "facts": "ფაქტები: {count}",
+      "messages": "შეტყობინებები: {count}",
+      "gateway": "კარიბჭე",
+      "browser": "ბრაუზერი",
+      "online": "ონლაინ ვარ და გისმენთ.",
+      "standby": "მზადყოფნაში. სასაუბროდ დააჭირეთ დარეკვას."
+    }
   }
 }

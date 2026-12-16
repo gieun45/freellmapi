@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Live",
+      "stats": "Yhdyskäytävä · 24 h",
+      "requests": "Pyynnöt",
+      "success": "Onnistuminen",
+      "latency": "Keskim. viive",
+      "tokens": "Tokenit",
+      "memory": "Muistiydin",
+      "conversation": "Keskustelu",
+      "model": "Malli",
+      "voiceIn": "Ääni sisään",
+      "voiceOut": "Ääni ulos",
+      "facts": "{count} tietoa",
+      "messages": "{count} viestiä",
+      "gateway": "Yhdyskäytävä",
+      "browser": "Selain",
+      "online": "Verkossa ja kuuntelen.",
+      "standby": "Valmiina. Paina Soita puhuaksesi."
+    }
   }
 }

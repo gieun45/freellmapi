@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Canlı",
+      "stats": "Ağ geçidi · 24 sa",
+      "requests": "İstekler",
+      "success": "Başarı",
+      "latency": "Ort. gecikme",
+      "tokens": "Token",
+      "memory": "Hafıza çekirdeği",
+      "conversation": "Sohbet",
+      "model": "Model",
+      "voiceIn": "Ses girişi",
+      "voiceOut": "Ses çıkışı",
+      "facts": "{count} bilgi",
+      "messages": "{count} mesaj",
+      "gateway": "Ağ geçidi",
+      "browser": "Tarayıcı",
+      "online": "Çevrimiçi ve dinliyorum.",
+      "standby": "Beklemede. Konuşmak için Ara'ya basın."
+    }
   }
 }

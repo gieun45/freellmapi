@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "நேரலை",
+      "stats": "நுழைவாயில் · 24 மணி",
+      "requests": "கோரிக்கைகள்",
+      "success": "வெற்றி",
+      "latency": "சராசரி தாமதம்",
+      "tokens": "டோக்கன்கள்",
+      "memory": "நினைவு மையம்",
+      "conversation": "உரையாடல்",
+      "model": "மாடல்",
+      "voiceIn": "குரல் உள்ளீடு",
+      "voiceOut": "குரல் வெளியீடு",
+      "facts": "{count} தகவல்கள்",
+      "messages": "{count} செய்திகள்",
+      "gateway": "நுழைவாயில்",
+      "browser": "உலாவி",
+      "online": "ஆன்லைனில் கேட்டுக்கொண்டிருக்கிறேன்.",
+      "standby": "தயார். பேச அழைப்பை அழுத்தவும்."
+    }
   }
 }

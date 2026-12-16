@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "مباشر",
+      "stats": "البوابة · 24 ساعة",
+      "requests": "الطلبات",
+      "success": "النجاح",
+      "latency": "متوسط التأخير",
+      "tokens": "الرموز",
+      "memory": "نواة الذاكرة",
+      "conversation": "المحادثة",
+      "model": "النموذج",
+      "voiceIn": "إدخال صوتي",
+      "voiceOut": "إخراج صوتي",
+      "facts": "{count} معلومة",
+      "messages": "{count} رسالة",
+      "gateway": "البوابة",
+      "browser": "المتصفح",
+      "online": "متصل وأستمع.",
+      "standby": "في وضع الانتظار. اضغط اتصال للتحدث."
+    }
   }
 }

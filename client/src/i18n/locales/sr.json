@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Уживо",
+      "stats": "Мрежни пролаз · 24 ч",
+      "requests": "Захтеви",
+      "success": "Успешност",
+      "latency": "Прос. кашњење",
+      "tokens": "Токени",
+      "memory": "Језгро меморије",
+      "conversation": "Разговор",
+      "model": "Модел",
+      "voiceIn": "Гласовни улаз",
+      "voiceOut": "Гласовни излаз",
+      "facts": "Чињенице: {count}",
+      "messages": "Поруке: {count}",
+      "gateway": "Пролаз",
+      "browser": "Прегледач",
+      "online": "На мрежи и слушам.",
+      "standby": "Спреман. Притисните Позови да бисте говорили."
+    }
   }
 }

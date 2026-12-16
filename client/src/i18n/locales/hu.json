@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Élő",
+      "stats": "Átjáró · 24 óra",
+      "requests": "Kérések",
+      "success": "Sikeresség",
+      "latency": "Átl. késleltetés",
+      "tokens": "Tokenek",
+      "memory": "Memóriamag",
+      "conversation": "Beszélgetés",
+      "model": "Modell",
+      "voiceIn": "Hangbemenet",
+      "voiceOut": "Hangkimenet",
+      "facts": "{count} tény",
+      "messages": "{count} üzenet",
+      "gateway": "Átjáró",
+      "browser": "Böngésző",
+      "online": "Online, figyelek.",
+      "standby": "Készenlétben. Nyomd meg a Hívás gombot a beszédhez."
+    }
   }
 }

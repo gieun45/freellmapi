@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Mic, Phone, PhoneOff, Send, Trash2, Plus, Hand, Volume2 } from 'lucide-react'
+import { Mic, Phone, PhoneOff, Send, Trash2, Plus, Hand } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { useI18n } from '@/i18n'
 import { apiFetch } from '@/lib/api'
 import { toast } from '@/lib/toast'
+import { NeuralCore, type CoreNode } from '@/components/assistant/neural-core'
 import { readChatStream } from '@/lib/playground-stream'
 import { pickRecordingMimeType, recordingFilename } from '@/lib/transcription'
 import {
@@ -42,6 +43,30 @@ import {
 type CallPhase = 'idle' | 'connecting' | 'listening' | 'hearing' | 'thinking' | 'speaking'
 
 const MAX_SAVED_MESSAGES = 200
+
+type GatewayStats = {
+  totalRequests?: number
+  successRate?: number
+  avgLatencyMs?: number
+  totalInputTokens?: number
+  totalOutputTokens?: number
+}
+
+const phaseDot: Record<CallPhase, string> = {
+  idle: 'bg-white/50',
+  connecting: 'bg-amber-300',
+  listening: 'bg-cyan-300',
+  hearing: 'bg-cyan-300',
+  thinking: 'bg-violet-300',
+  speaking: 'bg-green-400',
+}
+
+function formatCount(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 10_000) return `${Math.round(n / 1000)}K`
+  if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
+  return String(n)
+}
 
 function load<T>(key: string, fallback: T, parse: (raw: string | null) => T): T {
   try { return parse(localStorage.getItem(key)) } catch { return fallback }
@@ -200,6 +225,13 @@ export default function AssistantPage() {
   const [level, setLevel] = useState(0)
   const [callStart, setCallStart] = useState<number | null>(null)
   const [, tick] = useState(0)
+  const [memoryFlash, setMemoryFlash] = useState<number | null>(null)
+  const { data: stats } = useQuery<GatewayStats>({
+    queryKey: ['assistant-hud-stats'],
+    queryFn: () => apiFetch('/api/analytics/summary?range=24h'),
+    refetchInterval: 30_000,
+    staleTime: 15_000,
+  })
 
   useEffect(() => save(ASSISTANT_PROFILE_KEY, profile), [profile])
   useEffect(() => save(ASSISTANT_MEMORY_KEY, memory), [memory])
@@ -298,6 +330,7 @@ export default function AssistantPage() {
       const nextMemory = applyMemoryCommands(live.current.memory, cmds, Date.now(), newId)
       live.current.memory = nextMemory
       setMemory(nextMemory)
+      setMemoryFlash(Date.now())
       if (cmds.remember.length) toast.success(t('assistant.memorySaved', { count: cmds.remember.length }))
     }
     const reply: AssistantMessage = { role: 'assistant', content: cmds.text || '…', at: Date.now(), voice }
@@ -524,13 +557,27 @@ export default function AssistantPage() {
     const text = newMemory.trim()
     if (!text) return
     setMemory(m => applyMemoryCommands(m, { remember: [text], forget: [] }, Date.now(), newId))
+    setMemoryFlash(Date.now())
     setNewMemory('')
   }
 
   const inCall = phase !== 'idle'
   const elapsed = callStart ? Math.floor((Date.now() - callStart) / 1000) : 0
   const clock = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`
-  const ring = Math.min(1, level * 12)
+  const engineName = (e: AssistantProfile['stt']) => e === 'server' ? t('assistant.hud.gateway') : t('assistant.hud.browser')
+  const coreNodes: CoreNode[] = [
+    { id: 'memory', label: t('assistant.hud.memory'), detail: t('assistant.hud.facts', { count: memory.length }), color: '#f472b6', x: 0.2, y: 0.3, active: false, flow: 'in', flashAt: memoryFlash ?? undefined },
+    { id: 'conversation', label: t('assistant.hud.conversation'), detail: t('assistant.hud.messages', { count: messages.length }), color: '#fbbf24', x: 0.19, y: 0.64, active: phase === 'thinking' || busy, flow: 'in' },
+    { id: 'model', label: t('assistant.hud.model'), detail: profile.model.trim() || 'auto', color: '#a78bfa', x: 0.5, y: 0.13, active: phase === 'thinking' || streaming !== null, flow: 'out' },
+    { id: 'voiceIn', label: t('assistant.hud.voiceIn'), detail: engineName(effectiveStt), color: '#22d3ee', x: 0.68, y: 0.7, active: phase === 'listening' || phase === 'hearing', flow: 'in' },
+    { id: 'voiceOut', label: t('assistant.hud.voiceOut'), detail: engineName(profile.tts), color: '#4ade80', x: 0.82, y: 0.52, active: phase === 'speaking', flow: 'out' },
+  ]
+  const lastReply = [...messages].reverse().find(m => m.role === 'assistant')?.content
+  const consoleLine = streaming !== null
+    ? (streaming ? `…${streaming.slice(-140)}` : t('assistant.phase.thinking'))
+    : phase === 'listening' ? t('assistant.hud.online')
+    : inCall ? t(`assistant.phase.${phase}`)
+    : lastReply ? lastReply.slice(0, 160) : t('assistant.hud.standby')
 
   return (
     <div className="space-y-6">
@@ -538,49 +585,63 @@ export default function AssistantPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
         <div className="space-y-4 min-w-0">
-          {/* Call panel */}
-          <div className="rounded-xl border p-6 flex flex-col items-center gap-4 text-center">
-            <div className="relative flex items-center justify-center size-32">
-              <div
-                className={`absolute inset-0 rounded-full transition-transform duration-100 ${inCall ? 'bg-primary/15' : 'bg-muted'}`}
-                style={{ transform: `scale(${inCall ? 0.8 + ring * 0.35 : 0.8})` }}
-              />
-              <div className={`relative flex items-center justify-center size-20 rounded-full ${inCall ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                {phase === 'speaking' ? <Volume2 className="size-8" /> : <Mic className="size-8" />}
-              </div>
+          {/* Call panel: the command centre */}
+          <div className="relative h-[30rem] md:h-[34rem] overflow-hidden rounded-xl border border-white/10 bg-[#04050c] text-white">
+            <NeuralCore phase={phase} level={level} nodes={coreNodes} />
+
+            <div className="absolute left-4 top-4 flex items-center gap-2 rounded-full border border-cyan-300/40 bg-black/60 px-3 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan-100 backdrop-blur-sm" aria-live="polite">
+              <span className={`size-1.5 rounded-full ${phaseDot[phase]} ${inCall ? 'hud-blink' : ''}`} />
+              <span>{t(`assistant.phase.${phase}`)}</span>
+              {inCall && <span className="text-cyan-300/80">· {t('assistant.hud.live')} {clock}</span>}
             </div>
-            <div>
-              <div className="text-lg font-medium">{profile.assistantName || t('assistant.defaultName')}</div>
-              <div className="text-sm text-muted-foreground" aria-live="polite">
-                {inCall ? `${t(`assistant.phase.${phase}`)} · ${clock}` : t('assistant.phase.idle')}
-              </div>
+
+            <div className="absolute right-4 top-5 hidden text-right font-mono sm:block">
+              <HudClock locale={profile.language} />
             </div>
-            <div className="flex gap-3">
-              {!inCall ? (
-                <Button size="lg" className="rounded-full gap-2 bg-green-600 hover:bg-green-700 text-white" onClick={() => void startCall()}>
-                  <Phone className="size-4" /> {t('assistant.call')}
-                </Button>
-              ) : (
-                <>
-                  {(phase === 'speaking' || phase === 'thinking') && (
-                    <Button size="lg" variant="outline" className="rounded-full gap-2" onClick={interrupt}>
-                      <Hand className="size-4" /> {t('assistant.interrupt')}
-                    </Button>
-                  )}
-                  {phase === 'hearing' && effectiveStt === 'server' && (
-                    <Button size="lg" variant="outline" className="rounded-full gap-2" onClick={finishRecording}>
-                      <Send className="size-4" /> {t('assistant.doneTalking')}
-                    </Button>
-                  )}
-                  <Button size="lg" variant="destructive" className="rounded-full gap-2" onClick={hangUp} disabled={phase === 'connecting'}>
-                    <PhoneOff className="size-4" /> {t('assistant.hangUp')}
+
+            <div className="absolute right-4 top-16 hidden w-48 rounded-[3px] border border-white/15 bg-black/60 p-2.5 font-mono text-[10px] backdrop-blur-sm md:block">
+              <div className="mb-1.5 flex items-center justify-between uppercase tracking-[0.14em] text-white/60">
+                <span>{t('assistant.hud.stats')}</span>
+                <span className="size-1.5 rounded-full bg-green-400" />
+              </div>
+              <HudStat label={t('assistant.hud.requests')} value={stats ? formatCount(stats.totalRequests ?? 0) : '—'} />
+              <HudStat label={t('assistant.hud.success')} value={stats?.totalRequests ? `${stats.successRate ?? 0}%` : '—'} />
+              <HudStat label={t('assistant.hud.latency')} value={stats?.avgLatencyMs ? `${(stats.avgLatencyMs / 1000).toFixed(1)}s` : '—'} />
+              <HudStat label={t('assistant.hud.tokens')} value={stats ? formatCount((stats.totalInputTokens ?? 0) + (stats.totalOutputTokens ?? 0)) : '—'} />
+            </div>
+
+            <div className="absolute inset-x-3 bottom-3 flex flex-col gap-3 rounded-lg border border-violet-300/30 bg-gradient-to-r from-violet-950/80 via-indigo-950/70 to-violet-900/60 p-3 backdrop-blur-md sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1">
+                <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-violet-200/70">{profile.assistantName || t('assistant.defaultName')}</div>
+                <div className="truncate text-sm text-white/95">{consoleLine}</div>
+                {profile.stt === 'browser' && !recognitionAvailable && (
+                  <div className="truncate text-[11px] text-white/50">{t('assistant.browserSttMissing')}</div>
+                )}
+              </div>
+              <div className="flex shrink-0 gap-2">
+                {!inCall ? (
+                  <Button className="rounded-full gap-2 bg-green-500 hover:bg-green-600 text-black" onClick={() => void startCall()}>
+                    <Phone className="size-4" /> {t('assistant.call')}
                   </Button>
-                </>
-              )}
+                ) : (
+                  <>
+                    {(phase === 'speaking' || phase === 'thinking') && (
+                      <Button variant="outline" className="rounded-full gap-2 border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white" onClick={interrupt}>
+                        <Hand className="size-4" /> {t('assistant.interrupt')}
+                      </Button>
+                    )}
+                    {phase === 'hearing' && effectiveStt === 'server' && (
+                      <Button variant="outline" className="rounded-full gap-2 border-white/30 bg-white/5 text-white hover:bg-white/15 hover:text-white" onClick={finishRecording}>
+                        <Send className="size-4" /> {t('assistant.doneTalking')}
+                      </Button>
+                    )}
+                    <Button variant="destructive" className="rounded-full gap-2" onClick={hangUp} disabled={phase === 'connecting'}>
+                      <PhoneOff className="size-4" /> {t('assistant.hangUp')}
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-            {profile.stt === 'browser' && !recognitionAvailable && (
-              <p className="text-xs text-muted-foreground">{t('assistant.browserSttMissing')}</p>
-            )}
           </div>
 
           {/* Transcript + text chat */}
@@ -699,4 +760,29 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       {children}
     </label>
   )
+}
+
+function HudStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between gap-2 py-0.5">
+      <span className="truncate text-white/55">{label}</span>
+      <span className="text-cyan-200">{value}</span>
+    </div>
+  )
+}
+
+/** The panel's date and time, ticking on its own so the page does not re-render. */
+function HudClock({ locale }: { locale: string }) {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000)
+    return () => window.clearInterval(id)
+  }, [])
+  let text: string
+  try {
+    text = now.toLocaleString(locale || undefined, { weekday: 'short', day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  } catch {
+    text = now.toLocaleString()
+  }
+  return <div className="text-[11px] uppercase tracking-[0.14em] text-white/55">{text}</div>
 }

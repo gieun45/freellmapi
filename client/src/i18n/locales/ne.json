@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "प्रत्यक्ष",
+      "stats": "गेटवे · २४ घण्टा",
+      "requests": "अनुरोधहरू",
+      "success": "सफलता",
+      "latency": "औसत ढिलाइ",
+      "tokens": "टोकनहरू",
+      "memory": "स्मृति कोर",
+      "conversation": "कुराकानी",
+      "model": "मोडेल",
+      "voiceIn": "आवाज इनपुट",
+      "voiceOut": "आवाज आउटपुट",
+      "facts": "{count} तथ्य",
+      "messages": "{count} सन्देश",
+      "gateway": "गेटवे",
+      "browser": "ब्राउजर",
+      "online": "अनलाइन छु र सुन्दैछु।",
+      "standby": "तयार। बोल्न कल थिच्नुहोस्।"
+    }
   }
 }

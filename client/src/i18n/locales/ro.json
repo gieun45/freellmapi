@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Live",
+      "stats": "Gateway · 24 h",
+      "requests": "Cereri",
+      "success": "Succes",
+      "latency": "Latență medie",
+      "tokens": "Tokenuri",
+      "memory": "Cortex de memorie",
+      "conversation": "Conversație",
+      "model": "Model",
+      "voiceIn": "Intrare vocală",
+      "voiceOut": "Ieșire vocală",
+      "facts": "{count} fapte",
+      "messages": "{count} mesaje",
+      "gateway": "Gateway",
+      "browser": "Browser",
+      "online": "Online și ascult.",
+      "standby": "În așteptare. Apasă Apelează pentru a vorbi."
+    }
   }
 }

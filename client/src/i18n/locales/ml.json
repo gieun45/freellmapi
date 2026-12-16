@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "തത്സമയം",
+      "stats": "ഗേറ്റ്‌വേ · 24 മ",
+      "requests": "അഭ്യർത്ഥനകൾ",
+      "success": "വിജയം",
+      "latency": "ശരാശരി കാലതാമസം",
+      "tokens": "ടോക്കണുകൾ",
+      "memory": "ഓർമ്മ കോർ",
+      "conversation": "സംഭാഷണം",
+      "model": "മോഡൽ",
+      "voiceIn": "ശബ്ദ ഇൻപുട്ട്",
+      "voiceOut": "ശബ്ദ ഔട്ട്പുട്ട്",
+      "facts": "{count} കാര്യങ്ങൾ",
+      "messages": "{count} സന്ദേശങ്ങൾ",
+      "gateway": "ഗേറ്റ്‌വേ",
+      "browser": "ബ്രൗസർ",
+      "online": "ഓൺലൈനിലാണ്, കേൾക്കുന്നു.",
+      "standby": "തയ്യാർ. സംസാരിക്കാൻ കോൾ അമർത്തുക."
+    }
   }
 }

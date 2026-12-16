@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "En direct",
+      "stats": "Passerelle · 24 h",
+      "requests": "Requêtes",
+      "success": "Réussite",
+      "latency": "Latence moy.",
+      "tokens": "Jetons",
+      "memory": "Cortex mémoire",
+      "conversation": "Conversation",
+      "model": "Modèle",
+      "voiceIn": "Voix entrante",
+      "voiceOut": "Voix sortante",
+      "facts": "{count} faits",
+      "messages": "{count} messages",
+      "gateway": "Passerelle",
+      "browser": "Navigateur",
+      "online": "En ligne, à l’écoute.",
+      "standby": "En veille. Appuyez sur Appeler pour parler."
+    }
   }
 }

@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Moja kwa moja",
+      "stats": "Lango · saa 24",
+      "requests": "Maombi",
+      "success": "Mafanikio",
+      "latency": "Wastani wa ucheleweshaji",
+      "tokens": "Tokeni",
+      "memory": "Kiini cha kumbukumbu",
+      "conversation": "Mazungumzo",
+      "model": "Modeli",
+      "voiceIn": "Sauti ndani",
+      "voiceOut": "Sauti nje",
+      "facts": "Mambo {count}",
+      "messages": "Ujumbe {count}",
+      "gateway": "Lango",
+      "browser": "Kivinjari",
+      "online": "Mtandaoni na ninasikiliza.",
+      "standby": "Niko tayari. Bonyeza Piga ili kuzungumza."
+    }
   }
 }

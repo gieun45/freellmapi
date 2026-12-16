@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Langsung",
+      "stats": "Gateway · 24 jam",
+      "requests": "Permintaan",
+      "success": "Sukses",
+      "latency": "Rata-rata latensi",
+      "tokens": "Token",
+      "memory": "Inti memori",
+      "conversation": "Percakapan",
+      "model": "Model",
+      "voiceIn": "Suara masuk",
+      "voiceOut": "Suara keluar",
+      "facts": "{count} fakta",
+      "messages": "{count} pesan",
+      "gateway": "Gateway",
+      "browser": "Browser",
+      "online": "Online dan mendengarkan.",
+      "standby": "Siaga. Tekan Panggil untuk bicara."
+    }
   }
 }

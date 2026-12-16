@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "ቀጥታ",
+      "stats": "መግቢያ · 24 ሰዓት",
+      "requests": "ጥያቄዎች",
+      "success": "ስኬት",
+      "latency": "አማካይ መዘግየት",
+      "tokens": "ቶክኖች",
+      "memory": "የማስታወሻ እምብርት",
+      "conversation": "ውይይት",
+      "model": "ሞዴል",
+      "voiceIn": "የድምፅ ግቤት",
+      "voiceOut": "የድምፅ ውጤት",
+      "facts": "{count} እውነታዎች",
+      "messages": "{count} መልዕክቶች",
+      "gateway": "መግቢያ",
+      "browser": "አሳሽ",
+      "online": "መስመር ላይ ነኝ፣ እያዳመጥኩ ነው።",
+      "standby": "ዝግጁ ነኝ። ለመናገር ደውል ይጫኑ።"
+    }
   }
 }

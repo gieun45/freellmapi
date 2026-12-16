@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "లైవ్",
+      "stats": "గేట్‌వే · 24 గం",
+      "requests": "అభ్యర్థనలు",
+      "success": "విజయం",
+      "latency": "సగటు ఆలస్యం",
+      "tokens": "టోకెన్లు",
+      "memory": "జ్ఞాపక కోర్",
+      "conversation": "సంభాషణ",
+      "model": "మోడల్",
+      "voiceIn": "వాయిస్ ఇన్‌పుట్",
+      "voiceOut": "వాయిస్ అవుట్‌పుట్",
+      "facts": "{count} విషయాలు",
+      "messages": "{count} సందేశాలు",
+      "gateway": "గేట్‌వే",
+      "browser": "బ్రౌజర్",
+      "online": "ఆన్‌లైన్‌లో ఉన్నాను, వింటున్నాను.",
+      "standby": "సిద్ధం. మాట్లాడటానికి కాల్ నొక్కండి."
+    }
   }
 }

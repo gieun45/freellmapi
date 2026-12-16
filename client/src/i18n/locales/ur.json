@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "براہ راست",
+      "stats": "گیٹ وے · 24 گھنٹے",
+      "requests": "درخواستیں",
+      "success": "کامیابی",
+      "latency": "اوسط تاخیر",
+      "tokens": "ٹوکن",
+      "memory": "یادداشت کا مرکز",
+      "conversation": "گفتگو",
+      "model": "ماڈل",
+      "voiceIn": "آواز اِن",
+      "voiceOut": "آواز آؤٹ",
+      "facts": "{count} یادیں",
+      "messages": "{count} پیغامات",
+      "gateway": "گیٹ وے",
+      "browser": "براؤزر",
+      "online": "آن لائن ہوں اور سن رہا ہوں۔",
+      "standby": "تیار ہوں۔ بات کرنے کے لیے کال دبائیں۔"
+    }
   }
 }

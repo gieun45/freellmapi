@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Live",
+      "stats": "Gateway · 24 u",
+      "requests": "Verzoeken",
+      "success": "Succes",
+      "latency": "Gem. latentie",
+      "tokens": "Tokens",
+      "memory": "Geheugenkern",
+      "conversation": "Gesprek",
+      "model": "Model",
+      "voiceIn": "Spraakinvoer",
+      "voiceOut": "Spraakuitvoer",
+      "facts": "{count} feiten",
+      "messages": "{count} berichten",
+      "gateway": "Gateway",
+      "browser": "Browser",
+      "online": "Online en luistert.",
+      "standby": "Stand-by. Druk op Bellen om te praten."
+    }
   }
 }

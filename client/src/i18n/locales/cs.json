@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Živě",
+      "stats": "Brána · 24 h",
+      "requests": "Požadavky",
+      "success": "Úspěšnost",
+      "latency": "Prům. latence",
+      "tokens": "Tokeny",
+      "memory": "Paměťové jádro",
+      "conversation": "Konverzace",
+      "model": "Model",
+      "voiceIn": "Hlasový vstup",
+      "voiceOut": "Hlasový výstup",
+      "facts": "Fakta: {count}",
+      "messages": "Zprávy: {count}",
+      "gateway": "Brána",
+      "browser": "Prohlížeč",
+      "online": "Online a poslouchám.",
+      "standby": "Připraveno. Stiskněte Volat a mluvte."
+    }
   }
 }

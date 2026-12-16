@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Ζωντανά",
+      "stats": "Πύλη · 24 ώρες",
+      "requests": "Αιτήματα",
+      "success": "Επιτυχία",
+      "latency": "Μέση καθυστέρηση",
+      "tokens": "Tokens",
+      "memory": "Πυρήνας μνήμης",
+      "conversation": "Συνομιλία",
+      "model": "Μοντέλο",
+      "voiceIn": "Φωνητική είσοδος",
+      "voiceOut": "Φωνητική έξοδος",
+      "facts": "{count} στοιχεία",
+      "messages": "{count} μηνύματα",
+      "gateway": "Πύλη",
+      "browser": "Πρόγραμμα περιήγησης",
+      "online": "Σε σύνδεση, ακούω.",
+      "standby": "Σε αναμονή. Πατήστε Κλήση για να μιλήσετε."
+    }
   }
 }

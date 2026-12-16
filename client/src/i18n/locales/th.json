@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "สด",
+      "stats": "เกตเวย์ · 24 ชม.",
+      "requests": "คำขอ",
+      "success": "สำเร็จ",
+      "latency": "เวลาแฝงเฉลี่ย",
+      "tokens": "โทเค็น",
+      "memory": "แกนความจำ",
+      "conversation": "บทสนทนา",
+      "model": "โมเดล",
+      "voiceIn": "เสียงเข้า",
+      "voiceOut": "เสียงออก",
+      "facts": "{count} ข้อมูล",
+      "messages": "{count} ข้อความ",
+      "gateway": "เกตเวย์",
+      "browser": "เบราว์เซอร์",
+      "online": "ออนไลน์และกำลังฟัง",
+      "standby": "พร้อมแล้ว กดโทรเพื่อพูด"
+    }
   }
 }

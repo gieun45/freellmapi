@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "සජීවී",
+      "stats": "ද්වාරය · පැය 24",
+      "requests": "ඉල්ලීම්",
+      "success": "සාර්ථකත්වය",
+      "latency": "සාමාන්‍ය ප්‍රමාදය",
+      "tokens": "ටෝකන",
+      "memory": "මතක හරය",
+      "conversation": "සංවාදය",
+      "model": "ආකෘතිය",
+      "voiceIn": "හඬ ආදානය",
+      "voiceOut": "හඬ ප්‍රතිදානය",
+      "facts": "කරුණු {count}",
+      "messages": "පණිවිඩ {count}",
+      "gateway": "ද්වාරය",
+      "browser": "බ්‍රවුසරය",
+      "online": "සබැඳිව සවන් දෙමින්.",
+      "standby": "සූදානම්. කතා කිරීමට අමතන්න ඔබන්න."
+    }
   }
 }

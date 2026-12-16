@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Canlı",
+      "stats": "Şlüz · 24 saat",
+      "requests": "Sorğular",
+      "success": "Uğur",
+      "latency": "Orta gecikmə",
+      "tokens": "Tokenlər",
+      "memory": "Yaddaş nüvəsi",
+      "conversation": "Söhbət",
+      "model": "Model",
+      "voiceIn": "Səs girişi",
+      "voiceOut": "Səs çıxışı",
+      "facts": "{count} fakt",
+      "messages": "{count} mesaj",
+      "gateway": "Şlüz",
+      "browser": "Brauzer",
+      "online": "Onlayn və dinləyirəm.",
+      "standby": "Gözləmədə. Danışmaq üçün Zəng edin düyməsini basın."
+    }
   }
 }

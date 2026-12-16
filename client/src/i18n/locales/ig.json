@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Ndụ",
+      "stats": "Ọnụ ụzọ · awa 24",
+      "requests": "Arịrịọ",
+      "success": "Ihe ịga nke ọma",
+      "latency": "Nkezi igbu oge",
+      "tokens": "Akara",
+      "memory": "Isi ncheta",
+      "conversation": "Mkparịta ụka",
+      "model": "Ụdị",
+      "voiceIn": "Olu na-abata",
+      "voiceOut": "Olu na-apụ",
+      "facts": "Eziokwu {count}",
+      "messages": "Ozi {count}",
+      "gateway": "Ọnụ ụzọ",
+      "browser": "Ihe nchọgharị",
+      "online": "Anọ m n'ịntanetị, ana m ege ntị.",
+      "standby": "Adị m njikere. Pịa Kpọọ ka ị kwuo okwu."
+    }
   }
 }

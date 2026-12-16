@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Taara",
+      "stats": "Ẹnu-ọna · wákàtí 24",
+      "requests": "Àwọn ìbéèrè",
+      "success": "Àṣeyọrí",
+      "latency": "Àpapọ̀ ìdádúró",
+      "tokens": "Àwọn àmì",
+      "memory": "Ìpìlẹ̀ ìrántí",
+      "conversation": "Ìjíròrò",
+      "model": "Àwòṣe",
+      "voiceIn": "Ohùn wọlé",
+      "voiceOut": "Ohùn jáde",
+      "facts": "Òtítọ́ {count}",
+      "messages": "Ìfiránṣẹ́ {count}",
+      "gateway": "Ẹnu-ọna",
+      "browser": "Aṣàwákiri",
+      "online": "Mo wà lórí ayélujára, mo ń gbọ́.",
+      "standby": "Mo ti ṣetán. Tẹ Pè láti sọ̀rọ̀."
+    }
   }
 }

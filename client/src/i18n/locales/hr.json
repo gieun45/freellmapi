@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Uživo",
+      "stats": "Pristupnik · 24 h",
+      "requests": "Zahtjevi",
+      "success": "Uspješnost",
+      "latency": "Prosj. kašnjenje",
+      "tokens": "Tokeni",
+      "memory": "Jezgra memorije",
+      "conversation": "Razgovor",
+      "model": "Model",
+      "voiceIn": "Glasovni ulaz",
+      "voiceOut": "Glasovni izlaz",
+      "facts": "Činjenice: {count}",
+      "messages": "Poruke: {count}",
+      "gateway": "Pristupnik",
+      "browser": "Preglednik",
+      "online": "Na mreži i slušam.",
+      "standby": "U pripravnosti. Pritisnite Nazovi za razgovor."
+    }
   }
 }

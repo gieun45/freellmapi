@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "တိုက်ရိုက်",
+      "stats": "ဂိတ်ဝေး · ၂၄ နာရီ",
+      "requests": "တောင်းဆိုမှုများ",
+      "success": "အောင်မြင်မှု",
+      "latency": "ပျမ်းမျှနှောင့်နှေးမှု",
+      "tokens": "တိုကင်များ",
+      "memory": "မှတ်ဉာဏ်ဗဟို",
+      "conversation": "စကားပြောဆိုမှု",
+      "model": "မော်ဒယ်",
+      "voiceIn": "အသံအဝင်",
+      "voiceOut": "အသံအထွက်",
+      "facts": "အချက် {count} ခု",
+      "messages": "မက်ဆေ့ချ် {count} ခု",
+      "gateway": "ဂိတ်ဝေး",
+      "browser": "ဘရောက်ဇာ",
+      "online": "အွန်လိုင်းရှိပြီး နားထောင်နေသည်။",
+      "standby": "အသင့်ဖြစ်နေသည်။ စကားပြောရန် ခေါ်ဆိုမည်ကို နှိပ်ပါ။"
+    }
   }
 }

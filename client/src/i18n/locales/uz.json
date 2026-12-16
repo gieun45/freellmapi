@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Jonli",
+      "stats": "Shlyuz · 24 soat",
+      "requests": "So‘rovlar",
+      "success": "Muvaffaqiyat",
+      "latency": "O‘rt. kechikish",
+      "tokens": "Tokenlar",
+      "memory": "Xotira yadrosi",
+      "conversation": "Suhbat",
+      "model": "Model",
+      "voiceIn": "Ovoz kirishi",
+      "voiceOut": "Ovoz chiqishi",
+      "facts": "{count} ta fakt",
+      "messages": "{count} ta xabar",
+      "gateway": "Shlyuz",
+      "browser": "Brauzer",
+      "online": "Onlayn va tinglayapman.",
+      "standby": "Kutish rejimida. Gapirish uchun Qo‘ng‘iroq tugmasini bosing."
+    }
   }
 }

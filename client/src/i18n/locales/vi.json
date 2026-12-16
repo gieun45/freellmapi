@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "Trực tiếp",
+      "stats": "Cổng · 24 giờ",
+      "requests": "Yêu cầu",
+      "success": "Thành công",
+      "latency": "Độ trễ TB",
+      "tokens": "Token",
+      "memory": "Lõi trí nhớ",
+      "conversation": "Hội thoại",
+      "model": "Mô hình",
+      "voiceIn": "Giọng vào",
+      "voiceOut": "Giọng ra",
+      "facts": "{count} ghi nhớ",
+      "messages": "{count} tin nhắn",
+      "gateway": "Cổng",
+      "browser": "Trình duyệt",
+      "online": "Trực tuyến và đang lắng nghe.",
+      "standby": "Đang chờ. Nhấn Gọi để nói."
+    }
   }
 }

@@ -1443,6 +1443,25 @@
     "micDenied": "Could not open the microphone: {reason}",
     "replyFailed": "The assistant could not reply: {reason}",
     "transcribeFailed": "Could not transcribe: {reason}",
-    "speechFailed": "Voice output failed: {reason}"
+    "speechFailed": "Voice output failed: {reason}",
+    "hud": {
+      "live": "ផ្សាយផ្ទាល់",
+      "stats": "ច្រកផ្លូវ · 24 ម៉ោង",
+      "requests": "សំណើ",
+      "success": "ជោគជ័យ",
+      "latency": "ពន្យារពេលមធ្យម",
+      "tokens": "ថូខឹន",
+      "memory": "ស្នូលការចងចាំ",
+      "conversation": "ការសន្ទនា",
+      "model": "ម៉ូដែល",
+      "voiceIn": "សំឡេងចូល",
+      "voiceOut": "សំឡេងចេញ",
+      "facts": "ការពិត {count}",
+      "messages": "សារ {count}",
+      "gateway": "ច្រកផ្លូវ",
+      "browser": "កម្មវិធីរុករក",
+      "online": "អនឡាញ និងកំពុងស្តាប់។",
+      "standby": "រង់ចាំ។ ចុចហៅដើម្បីនិយាយ។"
+    }
   }
 }
