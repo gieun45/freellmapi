@@ -86,6 +86,8 @@ class SpeechQueue {
   private items: { ready: Promise<string | null>; text: string }[] = []
   private playing = false
   private audio: HTMLAudioElement | null = null
+  // Held so Chrome does not garbage-collect a playing utterance, which drops its onend.
+  private utterance: SpeechSynthesisUtterance | null = null
   private stopped = false
   private idleResolvers: (() => void)[] = []
 
@@ -102,6 +104,8 @@ class SpeechQueue {
   enqueue(text: string) {
     if (this.stopped) return
     const ready = this.profile.tts === 'server' ? this.fetchAudio(text) : Promise.resolve(null)
+    // Fetched ahead of playback: it is awaited (and its error reported) in run().
+    ready.catch(() => {})
     this.items.push({ ready, text })
     if (!this.playing) void this.run()
   }
@@ -174,8 +178,13 @@ class SpeechQueue {
       const voice = speechSynthesis.getVoices().find(v => v.name === this.profile.voice)
         ?? speechSynthesis.getVoices().find(v => v.lang === u.lang)
       if (voice) u.voice = voice
-      u.onend = () => resolve()
-      u.onerror = () => resolve()
+      this.utterance = u
+      // onend is not always delivered (Chrome drops it now and then): never let
+      // a lost event leave the call stuck on "speaking".
+      const watchdog = window.setTimeout(() => done(), 4000 + text.length * 250)
+      const done = () => { window.clearTimeout(watchdog); if (this.utterance === u) this.utterance = null; resolve() }
+      u.onend = done
+      u.onerror = done
       speechSynthesis.speak(u)
     })
   }
@@ -223,6 +232,8 @@ export default function AssistantPage() {
     abort: AbortController | null
     vad: VoiceActivityDetector
     listenSince: number
+    /** False once the browser recogniser failed for good: record and use the gateway. */
+    browserStt: boolean
   } | null>(null)
 
   const transcriptEnd = useRef<HTMLDivElement>(null)
@@ -235,7 +246,11 @@ export default function AssistantPage() {
   }, [callStart])
 
   // Never leave the microphone open behind the page.
-  useEffect(() => () => hangUp(), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false; hangUp() }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const recognitionAvailable = useMemo(() => typeof window !== 'undefined' && recognitionCtor() !== null, [])
   const effectiveStt = profile.stt === 'browser' && !recognitionAvailable ? 'server' : profile.stt
@@ -315,7 +330,9 @@ export default function AssistantPage() {
     try {
       // During a call a typed message is answered aloud too.
       const c = call.current
-      if (c && phaseRef.current === 'listening') {
+      if (c) {
+        c.abort?.abort()
+        c.queue?.stop()
         await handleUtterance(text)
       } else {
         await converse(text, false, null)
@@ -342,6 +359,11 @@ export default function AssistantPage() {
       toast.error(t('assistant.micDenied', { reason: err instanceof Error ? err.message : String(err) }))
       return
     }
+    // The page was left while the permission prompt was open.
+    if (!mounted.current || call.current) {
+      stream.getTracks().forEach(track => track.stop())
+      return
+    }
     const ctx = new AudioContext()
     const source = ctx.createMediaStreamSource(stream)
     const analyser = ctx.createAnalyser()
@@ -357,7 +379,7 @@ export default function AssistantPage() {
       setLevel(lvl)
       const c = call.current
       // The browser recogniser does its own endpointing; the VAD drives the recorder.
-      if (!c || (live.current.profile.stt === 'browser' && recognitionCtor())) return
+      if (!c || c.browserStt) return
       const p = phaseRef.current
       if (p !== 'listening' && p !== 'hearing') return
       const ev = c.vad.frame(lvl, performance.now())
@@ -370,12 +392,15 @@ export default function AssistantPage() {
     call.current = {
       stream, ctx, timer, recorder: null, chunks: [], recognition: null, queue: null, abort: null,
       vad: new VoiceActivityDetector(), listenSince: performance.now(),
+      browserStt: live.current.profile.stt === 'browser' && recognitionCtor() !== null,
     }
     setCallStart(Date.now())
 
     // The assistant picks up with a greeting, as a call would.
     await speakOnly(callGreeting(live.current.profile.language, live.current.profile.userName))
-    listen()
+    // Unless the greeting was cut short by an interrupt (already listening) or
+    // a typed message (already answering), start listening.
+    if (call.current && phaseRef.current === 'speaking') listen()
   }
 
   async function speakOnly(text: string) {
@@ -393,24 +418,45 @@ export default function AssistantPage() {
     if (!c) return
     c.vad.reset()
     setCallPhase('listening')
+    // listen() can run twice in a row (an interrupt during the greeting):
+    // never leave a second recogniser running behind the new one.
+    const previous = c.recognition
+    c.recognition = null
+    previous?.abort()
     const p = live.current.profile
     const Ctor = recognitionCtor()
-    if (p.stt === 'browser' && Ctor) {
+    if (c.browserStt && Ctor) {
       const rec = new Ctor()
       rec.lang = p.language || 'ko-KR'
       rec.continuous = false
       rec.interimResults = false
       let heard = ''
+      let fatal = false
       rec.onresult = e => {
-        for (let i = 0; i < e.results.length; i++) if (e.results[i].isFinal) heard += e.results[i][0].transcript
+        // results holds every result so far, not just the new one.
+        heard = Array.from(e.results).filter(r => r.isFinal).map(r => r[0].transcript).join('')
       }
       rec.onerror = e => {
-        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') toast.error(t('assistant.micDenied', { reason: e.error }))
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+          fatal = true
+          toast.error(t('assistant.micDenied', { reason: e.error }))
+        } else if (e.error === 'network' || e.error === 'audio-capture' || e.error === 'language-not-supported') {
+          // The recogniser cannot work here (Electron, Brave, offline, no
+          // speech service for the language). Retrying would loop silently.
+          fatal = true
+        }
       }
       rec.onend = () => {
-        if (!call.current || call.current.recognition !== rec) return
-        call.current.recognition = null
+        const cur = call.current
+        if (!cur || cur.recognition !== rec) return
+        cur.recognition = null
         if (phaseRef.current !== 'listening') return
+        if (fatal) {
+          cur.browserStt = false
+          toast.info(t('assistant.browserSttMissing'))
+          listen()
+          return
+        }
         if (heard.trim()) void handleUtterance(heard.trim())
         else listen() // nothing said yet: keep listening
       }
