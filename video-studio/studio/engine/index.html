@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<title>Blockreel engine</title>
+<style>
+@font-face { font-family: Inter; font-weight: 900; src: url(fonts/Inter-Black.woff2); }
+@font-face { font-family: Inter; font-weight: 800; src: url(fonts/Inter-ExtraBold.woff2); }
+@font-face { font-family: Inter; font-weight: 700; src: url(fonts/Inter-Bold.woff2); }
+@font-face { font-family: Inter; font-weight: 600; src: url(fonts/Inter-SemiBold.woff2); }
+html, body { margin: 0; background: #000; overflow: hidden; }
+#wrap { position: absolute; left: 0; top: 0; overflow: hidden; }
+#stage, #stage canvas { position: absolute; left: 0; top: 0; }
+#ui { position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
+.ov { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+#vig { background: radial-gradient(ellipse 78% 64% at 50% 46%, rgba(0,0,0,0) 56%, rgba(0,0,0,.40) 100%); }
+#grade { opacity: 0; mix-blend-mode: multiply; }
+#red { background: radial-gradient(ellipse at 50% 30%, rgba(255,30,30,.55), rgba(200,0,0,.9)); opacity: 0; mix-blend-mode: screen; }
+#white { background: #fff; opacity: 0; }
+#fade { background: #000; opacity: 1; }
+#cap { position: absolute; left: 50%; transform: translate(-50%,-50%); white-space: nowrap;
+  font: 900 92px/1 Inter; letter-spacing: -1px; color: #fff; text-align: center;
+  -webkit-text-stroke: 14px #000; paint-order: stroke fill; text-shadow: 0 8px 0 rgba(0,0,0,.55), 0 14px 30px rgba(0,0,0,.35); }
+#cap span { display: inline-block; margin: 0 0.15em; transform-origin: 50% 70%; }
+#cap span.key { color: var(--key, #ffd83a); }
+.fl { position: absolute; left: 0; top: 0; opacity: 0; white-space: nowrap; transform-origin: 50% 100%;
+  font: 900 40px/1 Inter; color: #fff; padding: 10px 18px 11px; border-radius: 999px; background: #1fb35c;
+  border: 5px solid #0d1b12; box-shadow: 0 6px 0 rgba(0,0,0,.35); letter-spacing: -0.5px; }
+.fl.big { font-size: 58px; padding: 14px 26px 16px; border-width: 6px; }
+#big { position: absolute; left: 50%; top: 15%; font: 900 300px/1 Inter; color: #fff; -webkit-text-stroke: 20px #000; paint-order: stroke fill;
+  text-shadow: 0 14px 0 rgba(0,0,0,.5); transform: translate(-50%,-50%); opacity: 0; white-space: nowrap; letter-spacing: -6px; }
+#chip { position: absolute; left: 50%; top: 5%; transform: translate(-50%,0); opacity: 0; background: #fff; border-radius: 26px; padding: 18px 36px;
+  font: 800 30px/1 Inter; color: #6a6f7b; letter-spacing: 3px; text-align: center; box-shadow: 0 10px 0 rgba(0,0,0,.25), 0 20px 50px rgba(0,0,0,.25); border: 5px solid #111; white-space: nowrap; }
+#chip b { display: block; font: 900 76px/1 Inter; color: #151515; letter-spacing: -1px; margin-top: 8px; }
+#stamp { position: absolute; left: 50%; top: 22%; transform: translate(-50%,-50%) rotate(-8deg); opacity: 0; border: 12px solid #e8262b; color: #e8262b;
+  font: 900 120px/1 Inter; padding: 14px 34px 18px; border-radius: 22px; letter-spacing: 2px; background: rgba(255,255,255,.88); white-space: nowrap; }
+#title { position: absolute; left: 50%; top: 40%; transform: translate(-50%,-50%); opacity: 0; text-align: center; color: #fff;
+  font: 900 120px/0.95 Inter; -webkit-text-stroke: 16px #000; paint-order: stroke fill; text-shadow: 0 12px 0 rgba(0,0,0,.5); width: 92%; letter-spacing: -2px; }
+#title small { display: block; font: 800 44px/1.1 Inter; -webkit-text-stroke: 9px #000; margin-top: 24px; letter-spacing: 0; }
+.z { position: absolute; left: 0; top: 0; font: 900 64px/1 Inter; color: #fff; -webkit-text-stroke: 9px #2a2350; paint-order: stroke fill; opacity: 0; }
+#bars { opacity: 0; }
+#bars:before, #bars:after { content: ''; position: absolute; left: 0; width: 100%; height: 9%; background: #000; }
+#bars:before { top: 0; } #bars:after { bottom: 0; }
+</style></head>
+<body>
+<div id="wrap">
+  <div id="stage"></div>
+  <div id="ui">
+    <div class="ov" id="vig"></div>
+    <div class="ov" id="grade"></div>
+    <div class="ov" id="red"></div>
+    <div id="floats"></div>
+    <div class="z" id="z0">Z</div><div class="z" id="z1">z</div><div class="z" id="z2">Z</div>
+    <div id="big"></div>
+    <div id="chip"><span id="chipt"></span><b id="chipv"></b></div>
+    <div id="stamp"></div>
+    <div id="title"></div>
+    <div id="cap"></div>
+    <div class="ov" id="bars"></div>
+    <div class="ov" id="white"></div>
+    <div class="ov" id="fade"></div>
+  </div>
+</div>
+<script type="module" src="scene.js"></script>
+</body></html>

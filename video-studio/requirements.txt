@@ -1,0 +1,5 @@
+numpy>=1.26
+scipy>=1.11
+soundfile>=0.12
+kokoro-onnx>=0.4
+sherpa-onnx>=1.10

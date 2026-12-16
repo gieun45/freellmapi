@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blockreel Studio</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="mark" aria-hidden="true"><i></i></span><b>Blockreel</b><span class="sub">Faceless Story Studio</span></div>
+  <div class="top-right">
+    <span id="badge" class="badge"><span class="dot"></span><span id="badgeText">Checking…</span></span>
+    <a id="exportBtn" class="btn primary small" href="#" hidden>Export</a>
+  </div>
+</header>
+<div class="shell">
+  <nav class="side">
+    <button data-view="new" class="nav on">New video</button>
+    <button data-view="projects" class="nav">Projects</button>
+    <button data-view="settings" class="nav">Settings</button>
+  </nav>
+  <main>
+    <!-- NEW VIDEO -->
+    <section id="v-new" class="view">
+      <h1 id="newTitle">New video</h1>
+      <div class="pills" id="steps">
+        <button class="pill on" data-step="style">Style</button>
+        <button class="pill" data-step="details">Details</button>
+        <button class="pill" data-step="script">Script and voice</button>
+      </div>
+      <div class="step" id="s-style">
+        <div class="grid styles" id="styleGrid"></div>
+      </div>
+      <div class="step" id="s-details" hidden>
+        <label class="lab">Format</label>
+        <div class="chips" id="fmtChips"></div>
+        <label class="lab">Length</label>
+        <div class="chips" id="lenChips"></div>
+        <label class="lab" for="idea">Topic</label>
+        <input id="idea" class="field" placeholder="a town where everyone sees your money" maxlength="300" autocomplete="off">
+        <label class="lab" for="notes">Notes <span class="muted">(optional)</span></label>
+        <input id="notes" class="field" placeholder="twist ending, make the hero a kid, set it at the fair…" maxlength="500" autocomplete="off">
+        <div class="row"><button id="writeBtn" class="btn primary">Write the script</button><span id="writeMsg" class="muted"></span></div>
+      </div>
+      <div class="step" id="s-script" hidden>
+        <div class="scriptHead"><span class="lab inline">Script</span><span id="writerLabel" class="tag"></span></div>
+        <textarea id="script" class="field mono" spellcheck="false"></textarea>
+        <p class="muted small">One line per shot. Start a line with a character's name and a colon (<code>IVY: …</code>) to have them say it on screen.</p>
+        <label class="lab" for="narrator">Narrator voice</label>
+        <select id="narrator" class="field narrow">
+          <option value="am_michael">Michael (warm, US)</option>
+          <option value="am_adam">Adam (bright, US)</option>
+          <option value="bm_george">George (storyteller, UK)</option>
+          <option value="af_heart">Heart (warm, US)</option>
+          <option value="af_bella">Bella (lively, US)</option>
+          <option value="bf_emma">Emma (calm, UK)</option>
+        </select>
+        <div class="row">
+          <button id="rewriteBtn" class="btn">Rewrite</button>
+          <button id="useBtn" class="btn primary">Use this script</button>
+          <label class="check"><input type="checkbox" id="draftChk"> Fast draft (half resolution)</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- BUILDING -->
+    <section id="v-build" class="view" hidden>
+      <div class="buildWrap">
+        <div class="previewCard"><img id="buildPreview" alt=""><span class="made">MADE WITH BLOCKREEL</span></div>
+        <div class="buildPanel">
+          <h2>Claude is building your video</h2>
+          <ul id="buildSteps" class="steps"></ul>
+          <div class="bar"><i id="buildBar"></i></div>
+          <p id="buildNote" class="muted small"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- EDITOR -->
+    <section id="v-edit" class="view" hidden>
+      <div class="editTop">
+        <div class="player"><video id="video" playsinline controls preload="auto"></video></div>
+        <div class="chat">
+          <div class="chatHead"><b>Claude</b><span id="shotTarget" class="tag">Whole video</span></div>
+          <div id="chatLog" class="chatLog"></div>
+          <form id="askForm" class="ask">
+            <input id="ask" class="field" placeholder="Ask Claude to change anything" autocomplete="off">
+            <button class="btn primary small" id="askBtn">Send</button>
+          </form>
+          <div id="inspector" class="inspector" hidden>
+            <div class="insRow"><label>Line</label><input id="insSay" class="field"></div>
+            <div class="insGrid">
+              <label>Mood<select id="insMood" class="field"></select></label>
+              <label>Camera<select id="insCam" class="field"></select></label>
+              <label>Move<select id="insMove" class="field"></select></label>
+              <label>Set<select id="insSet" class="field"></select></label>
+            </div>
+            <button id="insApply" class="btn small">Apply to shot</button>
+          </div>
+        </div>
+      </div>
+      <div class="timeline" id="timeline">
+        <div class="ruler" id="ruler"></div>
+        <div class="track"><span class="tl">V1</span><div class="lane" id="v1"></div></div>
+        <div class="track"><span class="tl">A1</span><div class="lane audio" id="a1"><img id="wave" alt=""></div></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section id="v-projects" class="view" hidden>
+      <h1>Projects</h1>
+      <div class="grid projects" id="projGrid"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="v-settings" class="view" hidden>
+      <h1>Settings</h1>
+      <div class="card">
+        <h3>Writer</h3>
+        <p id="setWriter"></p>
+        <p class="muted small">Order of preference: the Claude Code CLI (<code>claude -p</code>), then any OpenAI-compatible endpoint
+          (<code>BLOCKREEL_LLM_URL</code>, e.g. a local FreeLLMAPI router at <code>http://localhost:3001/v1</code>), then the built-in offline writer.
+          Force one with <code>BLOCKREEL_LLM=claude|openai|offline</code>.</p>
+      </div>
+      <div class="card">
+        <h3>Voice and timing models</h3>
+        <p id="setModels"></p>
+        <p class="muted small">Kokoro TTS and a sherpa-onnx speech model run on your machine. Download them once with <code>python studio.py setup</code>.</p>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
