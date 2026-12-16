@@ -11,7 +11,7 @@ This skill makes that visible:
 
 1. **Break-even win rate**: `needed = (stop + costs) / (target + stop)`.
 2. **Coin-flip baseline**: one random entry per session at a random minute and side, with the same target and stop, held to the close at most (stop checked first inside a bar, which is conservative). Repeated `--runs` times over `--sessions` days.
-3. **Verdict**: `EDGE` only when expectancy per trade is positive and the win rate beats the break-even rate. Anything else is `DEAD EDGE`.
+3. **Verdict**: a claimed or journal win rate is `EDGE` only when expectancy per trade is positive and the win rate beats the break-even rate; anything else is `DEAD EDGE`. The coin-flip baseline itself is never an edge: if random entries made money, that is luck or a trend in the sample, and the strategy must beat that baseline to count.
 4. `--grid` tests 12 target/stop pairs to show that "the best one won 98.8%" can still be dead.
 5. `--from-journal` judges the person's own closed paper trades the same way.
 
@@ -35,6 +35,7 @@ python3 scripts/edge_check.py [SYMBOL] [--target 0.1] [--stop 1.0] [--cost 0.02]
 - Add `--demo` to use synthetic offline data (no network, no yfinance). Say clearly when results come from demo data.
 - State is shared by all Trader skills in `~/.trader-skill/` (override with `TRADER_STATE_DIR`).
 - Live data needs `pip install yfinance pandas numpy` (Yahoo gives about 60 days of 5-minute bars).
+- Works for US and Korean tickers (`005930.KS`). Targets, stops and costs are in % of price; to judge a claim given in points (for example NQ +3/-200), pass `--target 3 --stop 200 --win-rate 96 --units pts` (the break-even rate does not depend on units; the coin-flip baseline needs %).
 
 ## Guardrails
 

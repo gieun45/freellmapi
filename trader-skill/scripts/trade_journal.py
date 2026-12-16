@@ -30,7 +30,9 @@ def stats(trades):
         "avg_loss": c.r2(-gross_loss / len(losses)) if losses else 0,
         "profit_factor": c.r2(gross_win / gross_loss) if gross_loss else None,
         "avg_r": c.r2(sum(rs) / len(rs)) if rs else None, "max_drawdown": c.r2(dd),
-        "by_exit": {k: sum(1 for t in trades if t.get("exit_reason") == k) for k in ("target", "stop", "manual")},
+        "expectancy": c.r2(sum(t["pnl"] for t in trades) / len(trades)),
+        "needed_win_rate_pct": c.r2(abs(gross_loss / len(losses)) / (gross_win / len(wins) + gross_loss / len(losses)) * 100) if wins and losses else None,
+        "by_exit": {k: sum(1 for t in trades if t.get("exit_reason") == k) for k in sorted({t.get("exit_reason", "?") for t in trades})},
         "by_symbol": {k: c.r2(v) for k, v in sorted(by_sym.items(), key=lambda x: -x[1])},
         "equity_curve": curve,
     }
@@ -59,7 +61,7 @@ def main():
                 return
         c.fail("no such trade id")
     if a.cmd == "list":
-        c.emit(trades[-a.last:] if a.json else [f"{t['closed_at']} {t['symbol']:5} {t['side']:5} {t['entry']} -> {t['exit']} {t['exit_reason']:6} {t['pnl']:>9} ({t.get('r_multiple')}R)" for t in trades[-a.last:]], a.json)
+        c.emit(trades[-a.last:] if a.json else [f"{t['closed_at']} {t['symbol']:5} {t['side']:5} {t['entry']} -> {t['exit']} {t['exit_reason']:15} {t['pnl']:>9} ({t.get('r_multiple')}R)" for t in trades[-a.last:]], a.json)
         return
     s = stats(trades)
     if a.json:
@@ -68,7 +70,10 @@ def main():
     if not s["trades"]:
         print("no closed trades yet")
         return
-    print(f"{s['trades']} trades  win rate {s['win_rate_pct']}%  net ${s['net_pnl']:,}  PF {s['profit_factor']}  avg {s['avg_r']}R  max DD ${s['max_drawdown']:,}")
+    print(f"{s['trades']} trades  win rate {s['win_rate_pct']}% (break-even {s['needed_win_rate_pct']}%)  net {s['net_pnl']:,}  "
+          f"expectancy {s['expectancy']}/trade  PF {s['profit_factor']}  avg {s['avg_r']}R  max DD {s['max_drawdown']:,}")
+    if s["trades"] < 30:
+        print(f"  only {s['trades']} trades: too few to tell skill from luck (aim for 30+).")
     print(f"exits: {s['by_exit']}")
     print(f"by symbol: {s['by_symbol']}")
 

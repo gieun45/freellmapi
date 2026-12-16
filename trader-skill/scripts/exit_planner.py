@@ -10,10 +10,18 @@ import argparse
 import common as c
 
 
-def plan(entry, stop, side, r_targets=(1.0, 2.0)):
+def flatten_time(symbol):
+    mkt = c.market(symbol)
+    m = mkt.close.hour * 60 + mkt.close.minute - 5
+    return f"{m // 60:02d}:{m % 60:02d} ({mkt.tz.key})"
+
+
+def plan(entry, stop, side, r_targets=(1.0, 2.0), symbol=""):
     risk = abs(entry - stop)
     if risk <= 0:
         raise ValueError("stop must differ from entry")
+    if (side == "long" and stop >= entry) or (side == "short" and stop <= entry):
+        raise ValueError(f"a {side} stop must be on the other side of entry {entry}")
     sign = 1 if side == "long" else -1
     targets = [{"r": r, "price": c.r2(entry + sign * r * risk)} for r in r_targets]
     return {
@@ -22,7 +30,7 @@ def plan(entry, stop, side, r_targets=(1.0, 2.0)):
         "rules": [
             f"Sell half at {targets[0]['price']} ({targets[0]['r']}R) and move the stop to break-even {c.r2(entry)}.",
             f"Exit the rest at {targets[-1]['price']} ({targets[-1]['r']}R) or on a 5-minute close back through VWAP.",
-            "Flatten everything by 15:55 if neither level is hit.",
+            f"Flatten everything by {flatten_time(symbol)} if neither level is hit.",
         ],
     }
 
@@ -59,7 +67,10 @@ def main():
     if a.stop is None and a.method == "atr":
         a5 = c.atr(c.resample(df, "5m"))
         stop = entry - a.atr_mult * a5 if side == "long" else entry + a.atr_mult * a5
-    out = {"symbol": sym, **plan(entry, stop, side, [float(x) for x in a.targets.split(",")])}
+    try:
+        out = {"symbol": sym, **plan(entry, stop, side, [float(x) for x in a.targets.split(",")], sym)}
+    except ValueError as e:
+        c.fail(str(e))
     c.save_json(f"exit_{sym}.json", out)
     if a.json:
         c.emit(out, True)

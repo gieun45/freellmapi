@@ -81,6 +81,7 @@ def main():
     p.add_argument("--runs", type=int, default=20)
     p.add_argument("--side", choices=["random", "long", "short"], default="random")
     p.add_argument("--win-rate", type=float, help="claimed win rate of a strategy to judge")
+    p.add_argument("--units", choices=["pct", "pts"], default="pct", help="units of --target/--stop/--cost for the claim (baseline always uses %%)")
     p.add_argument("--grid", action="store_true", help="test several target/stop pairs (the 'best one' trap)")
     p.add_argument("--from-journal", action="store_true", help="judge your closed paper trades")
     p.add_argument("--demo", action="store_true")
@@ -107,12 +108,15 @@ def main():
         exp = a.win_rate / 100 * a.target - (1 - a.win_rate / 100) * a.stop - a.cost
         out["claimed"] = {"win_rate_pct": a.win_rate, "expectancy_pct": round(exp, 3), "verdict": verdict(a.win_rate, need, exp)}
 
+    if a.symbol and a.units == "pts":
+        c.fail("the random-entry baseline needs --units pct (targets as % of price)")
     if a.symbol:
         sym = a.symbol.upper()
         sessions = c.intraday_history(sym, a.demo, "5m", a.sessions)
         base = random_entries(sessions, a.target, a.stop, a.cost, runs=a.runs, side=a.side)
         out["random_baseline"] = {"symbol": sym, "sessions": len(sessions), **base,
-                                  "verdict": verdict(base["win_rate_pct"], need, base["expectancy_pct"])}
+                                  # random entries cannot have an edge: a profit here is luck or a trend in the sample
+                                  "verdict": "DEAD EDGE" if base["expectancy_pct"] <= 0 else "NO EDGE (random entries profited: luck or trend in the sample)"}
         if a.grid:
             grid = []
             for t in (0.05, 0.1, 0.2, 0.5):
@@ -127,11 +131,12 @@ def main():
         c.emit(out, True)
         return
     st = out["setup"]
-    print(f"Edge Check  target +{st['target_pct']}%  stop -{st['stop_pct']}%  costs {st['cost_pct']}%")
+    u = "%" if a.units == "pct" else " pts"
+    print(f"Edge Check  target +{st['target_pct']}{u}  stop -{st['stop_pct']}{u}  costs {st['cost_pct']}{u}")
     print(f"  you need to win {st['needed_win_rate_pct']}% just to break even")
     if "claimed" in out:
         cl = out["claimed"]
-        print(f"  claimed {cl['win_rate_pct']}% win rate -> {cl['expectancy_pct']}% per trade  => {cl['verdict']}")
+        print(f"  claimed {cl['win_rate_pct']}% win rate -> {cl['expectancy_pct']}{u} per trade  => {cl['verdict']}")
     if "random_baseline" in out:
         b = out["random_baseline"]
         print(f"  coin-flip entries on {b['symbol']} ({b['sessions']} sessions x {b['runs']} runs): win {b['win_rate_pct']}%, "
@@ -139,7 +144,7 @@ def main():
         if b.get("wins_to_cover_one_loss"):
             print(f"  one loss needs {b['wins_to_cover_one_loss']} wins to cover it")
     for g in out.get("grid", []):
-        flag = "DEAD" if g["expectancy_pct"] <= 0 else "THIN (noise level)" if g["expectancy_pct"] < 0.02 else "edge"
+        flag = "DEAD" if g["expectancy_pct"] <= 0 else "noise (random entries, not an edge)"
         print(f"    +{g['target_pct']}% / -{g['stop_pct']}%  won {g['win_rate_pct']}%  needed {g['needed_pct']}%  {g['expectancy_pct']}%/trade  {flag}")
     if "journal" in out:
         j = out["journal"]

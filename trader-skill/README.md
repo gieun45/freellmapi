@@ -73,8 +73,24 @@ python3 export_dashboard.py --demo      # prints the dashboard path to open
 
 Open `dashboard/index.html` directly to see the dashboard with built-in demo data.
 
+## 품질 검증 (Tests)
+
+```bash
+pip install pytest
+python -m pytest -q tests
+```
+
+The suite checks the math and the trading logic, not just that scripts run:
+break-even win rates, position sizing caps, opening-range signals that never
+use a still-forming candle or future volume, Monte Carlo odds against the
+gambler's-ruin formula, drift removal and time-of-day volatility in the
+bootstrap, scale-outs / break-even stops / end-of-day flattening, risk rules
+in New York and Seoul hours, and the live Yahoo code path against a stand-in
+for yfinance that returns Yahoo-shaped data (UTC timestamps, pre-market bars,
+an unfinished last bar). CI runs it on Python 3.10 and 3.13.
+
 ## Live data and brokers
 
-- Market data and news: Yahoo Finance through `yfinance` (free, delayed, about 7 days of 1-minute and 60 days of 5-minute bars), plus Google News RSS.
+- Market data and news: Yahoo Finance through `yfinance` (free, can be delayed about 15 minutes, about 7 days of 1-minute and 60 days of 5-minute bars), plus Google News RSS. Korean stocks work with Yahoo's suffixes: `005930.KS` (KOSPI), `035720.KQ` (KOSDAQ), on Seoul hours and in won.
 - Paper broker: local ledger by default. To use an Alpaca **paper** account set `ALPACA_API_KEY_ID` and `ALPACA_API_SECRET_KEY`; orders go to `paper-api.alpaca.markets` only.
 - Risk rules: `python3 scripts/risk_manager.py set account_size 50000` (see `skills/risk-manager/SKILL.md`).

@@ -22,7 +22,8 @@ python3 scripts/watchlist.py add SYM... | remove SYM... | list | from-scan [--to
 - Add `--json` when you need to read the result yourself; show the person the text version or a short summary.
 - Add `--demo` to use synthetic offline data (no network, no yfinance). Say clearly when results come from demo data.
 - State (watchlist, plans, paper ledger, alerts) is shared by all Trader skills in `~/.trader-skill/` (override with `TRADER_STATE_DIR`).
-- Live data needs `pip install yfinance pandas numpy`.
+- Live data needs `pip install yfinance pandas numpy`. Yahoo data is free but can be delayed about 15 minutes; say so when timing matters.
+- US tickers (`AAPL`) use New York hours 09:30-16:00; Korean tickers (`005930.KS`, `035720.KQ`) use Seoul hours 09:00-15:30 and won amounts.
 
 ## Guardrails
 

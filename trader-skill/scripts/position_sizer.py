@@ -28,6 +28,7 @@ def main():
     p.add_argument("--stop", type=float, required=True)
     p.add_argument("--account", type=float)
     p.add_argument("--risk-pct", type=float)
+    p.add_argument("--symbol", default="", help="for currency formatting")
     p.add_argument("--json", action="store_true")
     a = p.parse_args()
     rules = load_rules()
@@ -35,8 +36,9 @@ def main():
     if a.json:
         c.emit(out, True)
     else:
-        print(f"Buy {out['shares']} shares (${out['position_value']:,}). A stop-out loses ${out['actual_risk']:,} "
-              f"(plan ${out['planned_risk']:,}, {out['risk_per_share']}/share, limited by {out['limited_by']}).")
+        m = lambda v: c.money(v, a.symbol)
+        print(f"Buy {out['shares']} shares ({m(out['position_value'])}). A stop-out loses {m(out['actual_risk'])} "
+              f"(plan {m(out['planned_risk'])}, {out['risk_per_share']}/share, limited by {out['limited_by']}).")
 
 
 if __name__ == "__main__":

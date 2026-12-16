@@ -17,15 +17,15 @@ from email.utils import parsedate_to_datetime
 import common as c
 
 CATALYSTS = {
-    "earnings": r"earnings|eps|revenue|guidance|quarter|q[1-4]\b|results",
+    "earnings": r"earnings|\beps\b|revenue|guidance|quarter|\bq[1-4]\b|results|estimates|outlook|forecast",
     "m&a": r"merger|acquir|acquisition|buyout|takeover|deal",
     "analyst": r"upgrade|downgrade|price target|initiat|rating",
     "regulatory": r"sec\b|fda|ftc|doj|lawsuit|probe|investigation|antitrust|recall",
     "product": r"launch|unveil|release|announce|partnership|contract",
     "macro": r"fed\b|cpi|inflation|rate cut|rate hike|jobs report|tariff",
 }
-BULL = r"beat|surge|soar|jump|rall|upgrade|record|strong|raise|wins|approv|strikes"
-BEAR = r"miss|plunge|fall|drop|slump|downgrade|cut|weak|probe|recall|lawsuit|delay|warn"
+BULL = r"\b(beats?|surg\w*|soar\w*|jump\w*|rall\w*|upgrad\w*|record|strong|rais\w*|wins?|approv\w*|tops?|boost\w*|outperform\w*)\b"
+BEAR = r"\b(miss\w*|plung\w*|fall\w*|drop\w*|slump\w*|downgrad\w*|weak\w*|probe\w*|recall\w*|lawsuit\w*|delay\w*|warn\w*|sink\w*|tumbl\w*|cuts? (guidance|outlook|forecast)|layoffs?)\b"
 
 
 def classify(title: str):
@@ -38,8 +38,8 @@ def classify(title: str):
 
 def from_yahoo(symbol):
     try:
-        import yfinance as yf  # type: ignore
-    except ImportError:
+        yf = c._yf()
+    except SystemExit:  # yfinance not installed: Google News still works
         return []
     items = []
     for n in (yf.Ticker(symbol).news or [])[:15]:
@@ -66,7 +66,7 @@ def from_google(symbol):
         return []
     items = []
     for it in root.iter("item"):
-        title = it.findtext("title") or ""
+        title = re.sub(r"\s+-\s+[^-]+$", "", it.findtext("title") or "")  # Google appends " - Source"
         src = it.findtext("source") or "Google News"
         try:
             ts = parsedate_to_datetime(it.findtext("pubDate")).isoformat()
@@ -114,7 +114,9 @@ def main():
     c.save_json("news_seen.json", sorted(seen)[-5000:])
     if a.only_new:
         out = [n for n in out if n["new"]]
-    out.sort(key=lambda n: (n["impact"] != "high", n["time"] or ""), reverse=False)
+    rank = {"high": 0, "medium": 1, "low": 2}
+    out.sort(key=lambda n: n["time"] or "", reverse=True)          # newest first ...
+    out.sort(key=lambda n: (not n["new"], rank[n["impact"]]))     # ... within new/high-impact groups
     c.save_json("last_news.json", out)
     if a.json:
         c.emit(out, True)

@@ -16,12 +16,12 @@ The gate every trade must pass. Rules are stored in `~/.trader-skill/risk.json`:
 | max_position_pct | 25.0 |
 | min_reward_risk | 1.5 |
 | max_trades_per_day | 6 |
-| no_trade_before | 09:45 |
-| no_new_trades_after | 15:30 |
+| no_trade_minutes_after_open | 15 |
+| no_new_trades_minutes_before_close | 30 |
 
 ## Workflow
 
-- `check` before every order and show APPROVED or BLOCKED with each reason. Never place a blocked trade unless the person explicitly overrides it.
+- `check --symbol TSLA --time 10:20 ...` before every order (time is the exchange's local time) and show APPROVED or BLOCKED with each reason. Never place a blocked trade unless the person explicitly overrides it.
 - `status` for today's realized P&L against the daily limit.
 - `set account_size 50000` etc. when the person gives their own numbers. Ask for account size the first time if it is still the default.
 
@@ -36,7 +36,8 @@ python3 scripts/risk_manager.py check --entry P --stop P --target P --shares N [
 - Add `--json` when you need to read the result yourself; show the person the text version or a short summary.
 - Add `--demo` to use synthetic offline data (no network, no yfinance). Say clearly when results come from demo data.
 - State (watchlist, plans, paper ledger, alerts) is shared by all Trader skills in `~/.trader-skill/` (override with `TRADER_STATE_DIR`).
-- Live data needs `pip install yfinance pandas numpy`.
+- Live data needs `pip install yfinance pandas numpy`. Yahoo data is free but can be delayed about 15 minutes; say so when timing matters.
+- US tickers (`AAPL`) use New York hours 09:30-16:00; Korean tickers (`005930.KS`, `035720.KQ`) use Seoul hours 09:00-15:30 and won amounts.
 
 ## Guardrails
 

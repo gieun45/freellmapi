@@ -75,7 +75,7 @@
     <div class="stats3">
       <div class="stat"><span>TARGET FIRST</span><b class="up" id="tm-t">-</b><div class="bar"><div id="tm-tb" style="background:var(--green)"></div></div></div>
       <div class="stat"><span>STOP FIRST</span><b class="dn" id="tm-s">-</b><div class="bar"><div id="tm-sb" style="background:var(--red)"></div></div></div>
-      <div class="stat"><span>NEITHER BY 4 PM</span><b class="dim" id="tm-n">-</b><div class="bar"><div id="tm-nb" style="background:var(--dim)"></div></div></div>
+      <div class="stat"><span>NEITHER BY CLOSE</span><b class="dim" id="tm-n">-</b><div class="bar"><div id="tm-nb" style="background:var(--dim)"></div></div></div>
     </div>
   </section>
   <section class="card c4"><h2>Entry Timer / Exit Planner <em id="plan-sym"></em></h2>
@@ -98,7 +98,7 @@
     <canvas id="gauge" height="210"></canvas>
     <div id="edge-note" class="dim" style="text-align:center"></div>
   </section>
-  <section class="card c7"><h2>Coin-flip baseline <em id="edge-meta"></em></h2>
+  <section class="card c7"><h2>Coin-flip baseline <em id="edge-meta"></em></h2><p class="dim" style="margin:-4px 0 6px">Random entries cannot have an edge: any profit below is luck or a trend in the sample.</p>
     <canvas id="coin" height="150"></canvas>
     <table style="margin-top:8px"><thead><tr><th>TARGET</th><th>STOP</th><th>WON</th><th>NEEDED</th><th>PER TRADE</th><th></th></tr></thead><tbody id="grid"></tbody></table>
   </section>
@@ -201,9 +201,9 @@
     glowLine(g, f.p50.map((v, i) => [X(i), Y(v)]), "#ffffff", 1.6, 12);
     [[tm.target, "#22ff88", "TARGET"], [tm.stop, "#ff2d55", "STOP"], [tm.entry, "#ffb020", "ENTRY"]].forEach(([v, c, t]) => {
       g.save(); g.setLineDash([4, 4]); glowLine(g, [[8, Y(v)], [w - pad, Y(v)]], c, 1, 10); g.restore();
-      g.fillStyle = c; g.fillText(`${t} ${fmt(v)}`, 12, Y(v) - 4);
+      g.fillStyle = c; g.fillText(`${t} ${fmt(v)}`, 12, Math.max(12, Y(v) - 4));
     });
-    g.fillStyle = "#4b5b6b"; g.fillText("now", 8, h - 6); g.fillText("4:00 PM close", w - pad - 70, h - 6);
+    g.fillStyle = "#4b5b6b"; g.fillText("now", 8, h - 6); g.fillText("close", w - pad - 30, h - 6);
   }
 
   // ---------------------------------------------------------------- opening range chart
@@ -314,7 +314,7 @@
       glowLine(g2, cp.map((x, i) => [X(i), Y(x)]), cp[cp.length - 1] >= 0 ? "#22ff88" : "#ff2d55", 1.6, 10);
       g2.save(); g2.setLineDash([2, 4]); glowLine(g2, [[0, Y(0)], [w2, Y(0)]], "#4b5b6b", 1, 0); g2.restore();
     }
-    $("grid").innerHTML = (E.grid || []).map(r => `<tr><td>+${r.target_pct}%</td><td>-${r.stop_pct}%</td><td class="up">${fmt(r.win_rate_pct, 1)}%</td><td class="dn">${fmt(r.needed_pct, 1)}%</td><td class="${cls(r.expectancy_pct)}">${r.expectancy_pct}%</td><td>${r.expectancy_pct <= 0 ? '<span class="dn">DEAD</span>' : r.expectancy_pct < 0.02 ? '<span class="am">THIN</span>' : '<span class="up">EDGE</span>'}</td></tr>`).join("") || `<tr><td colspan="6" class="dim">Run edge_check.py SYMBOL --grid</td></tr>`;
+    $("grid").innerHTML = (E.grid || []).map(r => `<tr><td>+${r.target_pct}%</td><td>-${r.stop_pct}%</td><td class="up">${fmt(r.win_rate_pct, 1)}%</td><td class="dn">${fmt(r.needed_pct, 1)}%</td><td class="${cls(r.expectancy_pct)}">${r.expectancy_pct}%</td><td>${r.expectancy_pct <= 0 ? '<span class="dn">DEAD</span>' : '<span class="am">NOISE</span>'}</td></tr>`).join("") || `<tr><td colspan="6" class="dim">Run edge_check.py SYMBOL --grid</td></tr>`;
   }
 
   const redraw = () => { drawFan(); drawOrb(); drawEq(); drawEdge(); };
