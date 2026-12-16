@@ -10,6 +10,7 @@ import { apiFetch } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { readChatStream } from '@/lib/playground-stream'
 import { pickRecordingMimeType, recordingFilename } from '@/lib/transcription'
+import { SpeechQueue, apiBase, errorMessage } from '@/lib/speech-queue'
 import {
   ASSISTANT_HISTORY_KEY,
   ASSISTANT_MEMORY_KEY,
@@ -55,14 +56,6 @@ function newId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
 }
 
-function apiBase(): string {
-  return import.meta.env.BASE_URL.replace(/\/$/, '')
-}
-
-async function errorMessage(res: Response): Promise<string> {
-  const body = await res.json().catch(() => null) as { error?: { message?: string } } | null
-  return body?.error?.message || `HTTP ${res.status}`
-}
 
 // The browser's speech recogniser, where there is one (Chrome, Edge, Safari).
 type Recognition = {
@@ -79,106 +72,6 @@ type Recognition = {
 function recognitionCtor(): (new () => Recognition) | null {
   const w = window as unknown as { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition }
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
-}
-
-/** Plays spoken sentences strictly in order, fetching server audio ahead. */
-class SpeechQueue {
-  private items: { ready: Promise<string | null>; text: string }[] = []
-  private playing = false
-  private audio: HTMLAudioElement | null = null
-  private stopped = false
-  private idleResolvers: (() => void)[] = []
-
-  private readonly profile: AssistantProfile
-  private readonly apiKey: string | undefined
-  private readonly onError: (m: string) => void
-
-  constructor(profile: AssistantProfile, apiKey: string | undefined, onError: (m: string) => void) {
-    this.profile = profile
-    this.apiKey = apiKey
-    this.onError = onError
-  }
-
-  enqueue(text: string) {
-    if (this.stopped) return
-    const ready = this.profile.tts === 'server' ? this.fetchAudio(text) : Promise.resolve(null)
-    this.items.push({ ready, text })
-    if (!this.playing) void this.run()
-  }
-
-  /** Resolves once everything queued so far has been spoken. */
-  idle(): Promise<void> {
-    if (!this.playing && this.items.length === 0) return Promise.resolve()
-    return new Promise(resolve => this.idleResolvers.push(resolve))
-  }
-
-  stop() {
-    this.stopped = true
-    this.items = []
-    if (this.audio) { this.audio.pause(); this.audio = null }
-    if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel()
-    this.finish()
-  }
-
-  private finish() {
-    this.playing = false
-    const resolvers = this.idleResolvers
-    this.idleResolvers = []
-    resolvers.forEach(r => r())
-  }
-
-  private async fetchAudio(text: string): Promise<string | null> {
-    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
-    if (this.apiKey) headers['Authorization'] = `Bearer ${this.apiKey}`
-    const body: Record<string, string> = { input: text, response_format: 'mp3' }
-    if (this.profile.voice.trim()) body.voice = this.profile.voice.trim()
-    const res = await fetch(`${apiBase()}/v1/audio/speech`, { method: 'POST', headers, body: JSON.stringify(body) })
-    if (!res.ok) throw new Error(await errorMessage(res))
-    return URL.createObjectURL(await res.blob())
-  }
-
-  private async run() {
-    this.playing = true
-    while (this.items.length > 0 && !this.stopped) {
-      const item = this.items.shift()!
-      try {
-        const url = await item.ready
-        if (this.stopped) { if (url) URL.revokeObjectURL(url); break }
-        if (url) await this.playUrl(url)
-        else await this.speakBrowser(item.text)
-      } catch (err) {
-        this.onError(err instanceof Error ? err.message : String(err))
-        // The server voice failed: say it with the browser's voice instead.
-        if (!this.stopped) await this.speakBrowser(item.text).catch(() => {})
-      }
-    }
-    this.finish()
-  }
-
-  private playUrl(url: string): Promise<void> {
-    return new Promise(resolve => {
-      const audio = new Audio(url)
-      this.audio = audio
-      const done = () => { URL.revokeObjectURL(url); this.audio = null; resolve() }
-      audio.onended = done
-      audio.onerror = done
-      audio.play().catch(done)
-    })
-  }
-
-  private speakBrowser(text: string): Promise<void> {
-    return new Promise(resolve => {
-      if (typeof speechSynthesis === 'undefined') { resolve(); return }
-      const u = new SpeechSynthesisUtterance(text)
-      u.lang = this.profile.language || 'ko-KR'
-      const voice = speechSynthesis.getVoices().find(v => v.name === this.profile.voice)
-        ?? speechSynthesis.getVoices().find(v => v.lang === u.lang)
-      if (voice) u.voice = voice
-      u.onend = () => resolve()
-      u.onerror = () => resolve()
-      speechSynthesis.speak(u)
-    })
-  }
 }
 
 export default function AssistantPage() {

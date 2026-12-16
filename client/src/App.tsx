@@ -51,6 +51,7 @@ const PremiumPage = lazy(() => import('@/pages/PremiumPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 const AgentsPage = lazy(() => import('@/pages/AgentsPage'))
 const AssistantPage = lazy(() => import('@/pages/AssistantPage'))
+const BriefingPage = lazy(() => import('@/pages/BriefingPage'))
 
 // Every failed mutation surfaces as an error toast, so no action fails
 // silently. A page that already shows the failure inline can opt out with
@@ -77,6 +78,7 @@ const navItems = [
   { to: '/models', labelKey: 'nav.models' },
   { to: '/playground', labelKey: 'nav.playground' },
   { to: '/assistant', labelKey: 'nav.assistant' },
+  { to: '/briefing', labelKey: 'nav.briefing' },
   { to: '/keys', labelKey: 'nav.keys' },
   { to: '/agents', labelKey: 'nav.agents' },
   { to: '/analytics', labelKey: 'nav.analytics' },
@@ -441,10 +443,11 @@ function PageBoundary({ children }: { children: ReactNode }) {
 }
 
 // Routes that own the whole viewport instead of sitting in the shell's centred,
-// padded column. Only the Playground so far: its three columns run edge to edge
-// and the transcript scrolls inside its own pane, so the page must be exactly
+// padded column. The Playground's three columns run edge to edge and the
+// transcript scrolls inside its own pane (the Briefing control room likewise
+// fills the screen and scrolls itself), so the page must be exactly
 // as tall as what is left under the navbar — not a centred card with margins.
-const FULL_BLEED_ROUTES = new Set(['/playground'])
+const FULL_BLEED_ROUTES = new Set(['/playground', '/briefing'])
 
 // The shell's content container. A full-bleed route drops the max-width and the
 // padding and becomes a flex child that fills the rest of the screen; every
@@ -521,6 +524,7 @@ function App() {
                       <Route path="/models/decision" element={<DecisionPage />} />
                       <Route path="/playground" element={<PlaygroundPage />} />
                       <Route path="/assistant" element={<AssistantPage />} />
+                      <Route path="/briefing" element={<BriefingPage />} />
                       <Route path="/keys" element={<KeysPage />} />
                       <Route path="/agents" element={<AgentsPage />} />
                       <Route path="/fallback" element={<Navigate to="/models/chat" replace />} />
