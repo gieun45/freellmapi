@@ -50,6 +50,7 @@ const LogsPage = lazy(() => import('@/pages/LogsPage'))
 const PremiumPage = lazy(() => import('@/pages/PremiumPage'))
 const NotFoundPage = lazy(() => import('@/pages/NotFoundPage'))
 const AgentsPage = lazy(() => import('@/pages/AgentsPage'))
+const AssistantPage = lazy(() => import('@/pages/AssistantPage'))
 
 // Every failed mutation surfaces as an error toast, so no action fails
 // silently. A page that already shows the failure inline can opt out with
@@ -75,6 +76,7 @@ const queryClient = new QueryClient({
 const navItems = [
   { to: '/models', labelKey: 'nav.models' },
   { to: '/playground', labelKey: 'nav.playground' },
+  { to: '/assistant', labelKey: 'nav.assistant' },
   { to: '/keys', labelKey: 'nav.keys' },
   { to: '/agents', labelKey: 'nav.agents' },
   { to: '/analytics', labelKey: 'nav.analytics' },
@@ -518,6 +520,7 @@ function App() {
                       <Route path="/models/search" element={<SearchPage />} />
                       <Route path="/models/decision" element={<DecisionPage />} />
                       <Route path="/playground" element={<PlaygroundPage />} />
+                      <Route path="/assistant" element={<AssistantPage />} />
                       <Route path="/keys" element={<KeysPage />} />
                       <Route path="/agents" element={<AgentsPage />} />
                       <Route path="/fallback" element={<Navigate to="/models/chat" replace />} />
