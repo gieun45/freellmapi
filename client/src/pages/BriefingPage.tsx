@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Mic, Plus, Radio, RotateCcw, Send, Square, Trash2, Volume2, VolumeX } from 'lucide-react'
+import { Mic, Plus, Radio, RotateCcw, Send, Sparkles, Square, Trash2, TrendingDown, TrendingUp, Volume2, VolumeX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { StatTile, type SparkPoint, type TileDelta } from '@/components/briefing-tiles'
 import { ConfirmButton } from '@/components/confirm-button'
 import { Markdown } from '@/components/markdown'
 import { useI18n } from '@/i18n'
@@ -11,6 +12,17 @@ import { toast } from '@/lib/toast'
 import { readChatStream } from '@/lib/playground-stream'
 import { ASSISTANT_PROFILE_KEY, SentenceChunker, parseProfile } from '@/lib/assistant'
 import { SpeechQueue, apiBase, errorMessage } from '@/lib/speech-queue'
+import {
+  compactNumber,
+  dayDelta,
+  dayKey,
+  deltaTone,
+  requestTrend,
+  snapshotBoard,
+  sparkSeries,
+  type Delta,
+  type HourBucket,
+} from '@/lib/briefing-trends'
 import {
   BRIEFING_BOARD_KEY,
   BRIEFING_LAST_KEY,
@@ -28,6 +40,7 @@ import {
   taskStats,
   type Board,
   type BoardMetric,
+  type DayValue,
   type DefaultBoardText,
   type GraphNode,
   type HealthPlatformLike,
@@ -92,6 +105,11 @@ function placeLabel(n: GraphNode, w: number): LabelPlacement {
 
 type Translate = (key: string, vars?: Record<string, string | number>) => string
 
+/** Records today's values on the board (a no-op when they are already recorded). */
+function snapshot(b: Board): Board {
+  return snapshotBoard(b, dayKey(new Date()), taskStats(b.tasks).done)
+}
+
 function newId(): string {
   return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`
 }
@@ -146,38 +164,12 @@ const statusKey: Record<TaskStatus, string> = {
   done: 'briefing.status.done',
 }
 
-function formatMetric(m: BoardMetric, locale: string): string {
-  return `${m.prefix}${m.value.toLocaleString(locale)}`
-}
-
 function Panel({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-cyan-500/15 bg-slate-950/70 p-4 ${className}`}>
+    <section className={`rounded-xl border border-white/10 bg-white/[0.03] p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md ${className}`}>
       <h2 className="mb-3 font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-300/70">{title}</h2>
       {children}
     </section>
-  )
-}
-
-function MetricTile({ label, value, sub, progress }: { label: string; value: string; sub?: string; progress?: number }) {
-  return (
-    <div className="min-w-0 rounded-lg border border-cyan-500/15 bg-slate-950/70 p-4">
-      <div className="truncate font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-300/70">{label}</div>
-      <div className="mt-1 truncate font-mono text-3xl font-semibold tabular-nums text-slate-50">{value}</div>
-      <div className="mt-1 h-4 truncate text-xs text-slate-400">{sub}</div>
-      {progress !== undefined && (
-        <div
-          className="mt-2 h-1 overflow-hidden rounded bg-slate-800"
-          role="progressbar"
-          aria-label={label}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(Math.min(1, Math.max(0, progress)) * 100)}
-        >
-          <div className="h-full bg-cyan-400 transition-[width] duration-500" style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%` }} />
-        </div>
-      )}
-    </div>
   )
 }
 
@@ -189,18 +181,23 @@ function LiveClock({ locale }: { locale: string }) {
     return () => clearInterval(id)
   }, [])
   return (
-    <div className="text-right">
-      <div className="font-mono text-3xl tabular-nums text-slate-50">
+    <div className="hidden shrink-0 text-right sm:block">
+      <div className="font-mono text-lg leading-tight tabular-nums text-slate-50">
         {now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
       </div>
-      <div className="text-xs text-slate-400">{now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' })}</div>
+      <div className="text-[11px] text-slate-400">{now.toLocaleDateString(locale, { weekday: 'short', month: 'short', day: 'numeric' })}</div>
     </div>
   )
 }
 
+function isTyping(el: EventTarget | null): boolean {
+  const node = el as HTMLElement | null
+  return !!node && (node.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(node.tagName))
+}
+
 export default function BriefingPage() {
   const { t, locale } = useI18n()
-  const [board, setBoard] = useState<Board>(() => parseBoard(read(BRIEFING_BOARD_KEY), () => defaultBoard(defaultText(t))))
+  const [board, setBoard] = useState<Board>(() => snapshot(parseBoard(read(BRIEFING_BOARD_KEY), () => defaultBoard(defaultText(t)))))
   const [last, setLast] = useState<LastBriefing | null>(() => parseLastBriefing(read(BRIEFING_LAST_KEY)))
   const [streaming, setStreaming] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -222,6 +219,30 @@ export default function BriefingPage() {
 
   useEffect(() => { write(BRIEFING_BOARD_KEY, board) }, [board])
 
+  // Every edit records today's values; a timer catches the day rolling over
+  // while the page stays open.
+  function updateBoard(next: Board | ((b: Board) => Board)) {
+    setBoard(b => snapshot(typeof next === 'function' ? next(b) : next))
+  }
+  useEffect(() => {
+    const id = setInterval(() => setBoard(b => snapshot(b)), 60_000)
+    return () => clearInterval(id)
+  }, [])
+
+  // "/" jumps to the ask bar, as in most dashboards with a command input.
+  const askRef = useRef<HTMLInputElement>(null)
+  const answerRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey && !isTyping(e.target)) {
+        e.preventDefault()
+        askRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
   useEffect(() => () => {
     abortRef.current?.abort()
     queueRef.current?.stop()
@@ -242,6 +263,14 @@ export default function BriefingPage() {
     refetchInterval: 60_000,
   })
 
+  const [tzOffset] = useState(() => -new Date().getTimezoneOffset())
+  const { data: timeline } = useQuery<HourBucket[]>({
+    queryKey: ['analytics', 'timeline', '7d', 'hour', tzOffset],
+    queryFn: () => apiFetch(`/api/analytics/timeline?range=7d&interval=hour&tzOffset=${tzOffset}`),
+    refetchInterval: 5 * 60_000,
+  })
+  const requests = useMemo(() => (timeline ? requestTrend(timeline, new Date()) : null), [timeline])
+
   const gatewayUp = health.isSuccess
   const systems = useMemo(() => systemsFromHealth(health.data?.platforms), [health.data])
   const overall: Overall = health.isPending ? 'checking' : overallLevel(systems, gatewayUp)
@@ -255,7 +284,7 @@ export default function BriefingPage() {
   const roles = useMemo(() => new Map(board.agents.map(a => [`agent:${a.id}`, a.role])), [board.agents])
 
   function cycleTask(taskId: string) {
-    setBoard(b => ({
+    updateBoard(b => ({
       ...b,
       tasks: b.tasks.map(x => (x.id === taskId ? { ...x, status: nextStatus(x.status), updatedAt: Date.now() } : x)),
     }))
@@ -297,6 +326,7 @@ export default function BriefingPage() {
         requests24h: summary?.totalRequests,
         successRate24h: summary?.successRate,
         p50LatencyMs: summary?.p50LatencyMs,
+        requestsPrev24h: requests?.prev24h,
       },
       now: new Date(),
     })
@@ -353,55 +383,136 @@ export default function BriefingPage() {
     }
   }
 
+  const today = dayKey(new Date())
+  const shortDay = (day: string) => {
+    const [y, mo, d] = day.split('-').map(Number)
+    return new Date(y, mo - 1, d).toLocaleDateString(locale, { month: 'short', day: 'numeric' })
+  }
+
+  function tileDelta(d: Delta | null, higherIsBetter: boolean, kind: 'percent' | 'count'): TileDelta | null {
+    if (!d) return null
+    const direction = d.change > 0 ? 'up' : d.change < 0 ? 'down' : 'flat'
+    const sign = d.change > 0 ? '+' : ''
+    const text = kind === 'percent' && d.pct !== null
+      ? `${Math.abs(d.pct) >= 10 ? Math.round(Math.abs(d.pct)) : Math.abs(Math.round(d.pct * 10) / 10)}%`
+      : `${sign}${d.change.toLocaleString(locale)}`
+    return {
+      text,
+      period: d.yesterday ? t('briefing.vsYesterday') : t('briefing.vsDay', { day: shortDay(d.sinceDay) }),
+      tone: deltaTone(d.change, higherIsBetter),
+      direction,
+    }
+  }
+
+  function requestDelta(cur: number, prev: number): TileDelta | null {
+    if (cur === 0 && prev === 0) return null
+    const change = cur - prev
+    return {
+      text: prev === 0 ? `+${cur.toLocaleString(locale)}` : `${Math.round(Math.abs(change / prev) * 100)}%`,
+      period: t('briefing.vsPrev24h'),
+      // More traffic is neither good nor bad news on its own.
+      tone: 'flat',
+      direction: change > 0 ? 'up' : change < 0 ? 'down' : 'flat',
+    }
+  }
+
+  function daySpark(series: DayValue[], display: (v: number) => string): SparkPoint[] | undefined {
+    if (series.length < 2) return undefined
+    return series.map(e => ({ label: e.day === today ? t('briefing.today') : shortDay(e.day), value: e.value, display: display(e.value) }))
+  }
+
   const shown = streaming ?? last?.answer ?? ''
   const active = busy || speaking
 
   return (
     <div className="dark min-h-0 flex-1 overflow-y-auto bg-[radial-gradient(ellipse_at_center,#0b1724_0%,#03060a_70%)] text-slate-200">
-      <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
-        {/* Header */}
-        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono text-xs tracking-[0.3em] text-cyan-300">
+      <div className="mx-auto max-w-[1600px] px-4 pb-6 sm:px-6">
+        {/* Pinned ask bar */}
+        <div className="sticky top-0 z-20 -mx-4 mb-4 border-b border-white/5 bg-[#03060a]/75 px-4 py-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="hidden shrink-0 items-center gap-2 font-mono text-xs tracking-[0.3em] text-cyan-300 md:flex">
               <span className="relative flex size-2">
                 <span className="absolute inline-flex size-full rounded-full bg-rose-500 opacity-75 motion-safe:animate-ping" />
                 <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
               </span>
               BRIEFING · LIVE
             </div>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-50">{t('briefing.title')}</h1>
-            <p className="text-sm text-slate-400">{t('briefing.description')}</p>
+            <form
+              className="relative min-w-0 flex-1"
+              onSubmit={e => {
+                e.preventDefault()
+                const q = question.trim()
+                if (!q) return
+                void ask(q, true)
+                setQuestion('')
+                answerRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+              }}
+            >
+              <Sparkles className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-cyan-300/80" aria-hidden />
+              <input
+                ref={askRef}
+                value={question}
+                onChange={e => setQuestion(e.target.value)}
+                placeholder={t('briefing.askBar', { name: coreLabel })}
+                aria-label={t('briefing.askBar', { name: coreLabel })}
+                className="h-10 w-full rounded-full border border-white/10 bg-white/[0.04] pl-9 pr-20 text-sm text-slate-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] outline-none transition placeholder:text-slate-500 focus:border-cyan-300/40 focus:bg-white/[0.06] focus:ring-2 focus:ring-cyan-400/20"
+              />
+              <kbd className="pointer-events-none absolute right-11 top-1/2 hidden -translate-y-1/2 rounded border border-white/10 px-1.5 font-mono text-[10px] text-slate-500 sm:block" aria-hidden>/</kbd>
+              <button
+                type="submit"
+                disabled={!question.trim()}
+                aria-label={t('briefing.ask')}
+                className="absolute right-1.5 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full bg-cyan-400 text-slate-950 transition hover:bg-cyan-300 disabled:bg-white/10 disabled:text-slate-500"
+              >
+                <Send className="size-3.5" />
+              </button>
+            </form>
+            <LiveClock locale={locale} />
           </div>
-          <LiveClock locale={locale} />
+        </div>
+
+        <div className="mb-5">
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-50">{t('briefing.title')}</h1>
+          <p className="text-sm text-slate-400">{t('briefing.description')}</p>
         </div>
 
         {/* Metric row */}
-        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-3">
+        <div className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3">
           {board.metrics.map(m => (
-            <MetricTile
+            <StatTile
               key={m.id}
               label={m.label}
-              value={formatMetric(m, locale)}
-              sub={m.target > 0 ? t('briefing.ofTarget', { target: `${m.prefix}${m.target.toLocaleString(locale)}` }) : undefined}
-              progress={m.target > 0 ? m.value / m.target : undefined}
+              value={`${m.prefix}${compactNumber(m.value, locale)}`}
+              delta={tileDelta(dayDelta(m.history, m.value, today), m.higherIsBetter, 'percent')}
+              sub={m.target > 0 ? t('briefing.ofTarget', { target: `${m.prefix}${compactNumber(m.target, locale)}` }) : undefined}
+              gauge={m.target > 0 ? { fraction: m.value / m.target, label: t('briefing.goalProgress', { name: m.label }) } : undefined}
+              spark={daySpark(sparkSeries(m.history, m.value, today), v => `${m.prefix}${compactNumber(v, locale)}`)}
             />
           ))}
-          <MetricTile
+          <StatTile
             label={t('briefing.tile.tasks')}
             value={`${stats.done}/${stats.total}`}
+            delta={tileDelta(dayDelta(board.doneHistory, stats.done, today), true, 'count')}
             sub={t('briefing.taskSummary', { running: stats.running, blocked: stats.blocked })}
-            progress={stats.total ? stats.done / stats.total : 0}
+            gauge={stats.total ? { fraction: stats.done / stats.total, label: t('briefing.goalProgress', { name: t('briefing.tile.tasks') }) } : undefined}
+            spark={daySpark(sparkSeries(board.doneHistory, stats.done, today), v => t('briefing.doneCount', { count: v }))}
           />
-          <MetricTile
+          <StatTile
             label={t('briefing.tile.requests')}
-            value={summary ? summary.totalRequests.toLocaleString(locale) : '—'}
+            value={summary ? compactNumber(summary.totalRequests, locale) : '—'}
+            delta={requests ? requestDelta(requests.last24h, requests.prev24h) : null}
             sub={summary && summary.totalRequests > 0 ? t('briefing.successRate', { rate: summary.successRate }) : undefined}
+            spark={requests && requests.daily.some(v => v > 0) ? requests.daily.map((v, i, all) => ({
+              label: i === all.length - 1 ? t('briefing.last24h') : t('briefing.daysAgo', { count: all.length - 1 - i }),
+              value: v,
+              display: compactNumber(v, locale),
+            })) : undefined}
           />
         </div>
 
         <div className="grid gap-4 xl:grid-cols-[1fr_360px]">
           {/* Node graph */}
-          <section ref={graphRef} className="relative overflow-hidden rounded-lg border border-cyan-500/15 bg-slate-950/60">
+          <section ref={graphRef} className="relative overflow-hidden rounded-xl border border-white/10 bg-slate-950/50 shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]">
             <h2 className="absolute left-4 top-3 font-mono text-[11px] uppercase tracking-[0.2em] text-cyan-300/70">{t('briefing.graph')}</h2>
             <svg viewBox={`0 0 ${W} ${H}`} className="block h-auto w-full" role="group" aria-label={t('briefing.graph')}>
               <defs>
@@ -537,18 +648,11 @@ export default function BriefingPage() {
                   {busy ? t('briefing.thinking') : speaking ? t('briefing.speaking') : last ? t('briefing.updatedAt', { time: new Date(last.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) }) : ''}
                 </span>
               </div>
-              <div className="max-h-80 min-h-32 flex-1 overflow-y-auto rounded border border-slate-800 bg-black/40 p-3 text-slate-200" aria-live="polite" aria-busy={busy}>
+              <div ref={answerRef} className="max-h-96 min-h-40 flex-1 scroll-mt-20 overflow-y-auto rounded-lg border border-white/5 bg-black/30 p-3 text-slate-200" aria-live="polite" aria-busy={busy}>
                 {shown
                   ? <Markdown className="[&_p]:my-1.5 [&_ul]:my-1.5">{shown}</Markdown>
                   : <span className="text-sm text-slate-500">{busy ? t('briefing.thinking') : t('briefing.empty')}</span>}
               </div>
-              <form
-                className="mt-3 flex gap-2"
-                onSubmit={e => { e.preventDefault(); const q = question.trim(); if (q) { void ask(q, true); setQuestion('') } }}
-              >
-                <Input value={question} onChange={e => setQuestion(e.target.value)} placeholder={t('briefing.askPlaceholder')} aria-label={t('briefing.askPlaceholder')} />
-                <Button type="submit" size="icon" disabled={!question.trim()} aria-label={t('briefing.ask')}><Send className="size-4" /></Button>
-              </form>
             </Panel>
           </div>
         </div>
@@ -559,7 +663,7 @@ export default function BriefingPage() {
             {editing ? t('briefing.closeEditor') : t('briefing.editBoard')}
           </Button>
           {editing && (
-            <ConfirmButton size="sm" onConfirm={() => setBoard(defaultBoard(defaultText(t)))} confirmLabel={t('briefing.resetConfirm')}>
+            <ConfirmButton size="sm" onConfirm={() => updateBoard(defaultBoard(defaultText(t)))} confirmLabel={t('briefing.resetConfirm')}>
               <RotateCcw className="size-4" />{t('briefing.reset')}
             </ConfirmButton>
           )}
@@ -568,23 +672,32 @@ export default function BriefingPage() {
           <div className="mt-3 grid gap-4 lg:grid-cols-3">
             <Panel title={t('briefing.panel.metrics')}>
               <div className="space-y-2">
-                <div className="grid grid-cols-[1fr_3rem_1fr_1fr_2rem] gap-1.5 text-[11px] text-slate-500">
-                  <span>{t('briefing.metricLabel')}</span><span>{t('briefing.metricPrefix')}</span><span>{t('briefing.metricValue')}</span><span>{t('briefing.metricTarget')}</span><span />
+                <div className="grid grid-cols-[1fr_3rem_1fr_1fr_2rem_2rem] gap-1.5 text-[11px] text-slate-500">
+                  <span>{t('briefing.metricLabel')}</span><span>{t('briefing.metricPrefix')}</span><span>{t('briefing.metricValue')}</span><span>{t('briefing.metricTarget')}</span><span /><span />
                 </div>
                 {board.metrics.map(m => {
-                  const set = (patch: Partial<BoardMetric>) => setBoard(b => ({ ...b, metrics: b.metrics.map(x => x.id === m.id ? { ...x, ...patch } : x) }))
+                  const set = (patch: Partial<BoardMetric>) => updateBoard(b => ({ ...b, metrics: b.metrics.map(x => x.id === m.id ? { ...x, ...patch } : x) }))
                   return (
-                    <div key={m.id} className="grid grid-cols-[1fr_3rem_1fr_1fr_2rem] items-center gap-1.5">
+                    <div key={m.id} className="grid grid-cols-[1fr_3rem_1fr_1fr_2rem_2rem] items-center gap-1.5">
                       <Input aria-label={t('briefing.metricLabel')} value={m.label} onChange={e => set({ label: e.target.value })} />
                       <Input aria-label={t('briefing.metricPrefix')} value={m.prefix} onChange={e => set({ prefix: e.target.value })} />
                       <Input aria-label={t('briefing.metricValue')} type="number" inputMode="decimal" value={m.value} onChange={e => set({ value: Number(e.target.value) || 0 })} />
                       <Input aria-label={t('briefing.metricTarget')} type="number" inputMode="decimal" min={0} value={m.target} onChange={e => set({ target: Math.max(0, Number(e.target.value) || 0) })} />
-                      <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => setBoard(b => ({ ...b, metrics: b.metrics.filter(x => x.id !== m.id) }))}><Trash2 className="size-4" /></Button>
+                      <Button
+                        size="icon-sm"
+                        variant="ghost"
+                        aria-label={m.higherIsBetter ? t('briefing.higherIsBetter') : t('briefing.lowerIsBetter')}
+                        title={m.higherIsBetter ? t('briefing.higherIsBetter') : t('briefing.lowerIsBetter')}
+                        onClick={() => set({ higherIsBetter: !m.higherIsBetter })}
+                      >
+                        {m.higherIsBetter ? <TrendingUp className="size-4 text-emerald-400" /> : <TrendingDown className="size-4 text-rose-400" />}
+                      </Button>
+                      <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => updateBoard(b => ({ ...b, metrics: b.metrics.filter(x => x.id !== m.id) }))}><Trash2 className="size-4" /></Button>
                     </div>
                   )
                 })}
                 <p className="text-[11px] text-slate-500">{t('briefing.metricHint')}</p>
-                <Button size="sm" variant="secondary" onClick={() => setBoard(b => ({ ...b, metrics: [...b.metrics, { id: newId(), label: t('briefing.newMetric'), value: 0, target: 0, prefix: '' }] }))}>
+                <Button size="sm" variant="secondary" onClick={() => updateBoard(b => ({ ...b, metrics: [...b.metrics, { id: newId(), label: t('briefing.newMetric'), value: 0, target: 0, prefix: '', higherIsBetter: true, history: [] }] }))}>
                   <Plus className="size-4" />{t('briefing.addMetric')}
                 </Button>
               </div>
@@ -593,19 +706,19 @@ export default function BriefingPage() {
             <Panel title={t('briefing.panel.agents')}>
               <ul className="mb-2 space-y-1.5">
                 {board.agents.map(a => {
-                  const set = (patch: Partial<typeof a>) => setBoard(b => ({ ...b, agents: b.agents.map(x => x.id === a.id ? { ...x, ...patch } : x) }))
+                  const set = (patch: Partial<typeof a>) => updateBoard(b => ({ ...b, agents: b.agents.map(x => x.id === a.id ? { ...x, ...patch } : x) }))
                   return (
                     <li key={a.id} className="grid grid-cols-[1fr_1.4fr_2rem] items-center gap-1.5">
                       <Input aria-label={t('briefing.agentName')} value={a.name} onChange={e => set({ name: e.target.value })} />
                       <Input aria-label={t('briefing.agentRole')} placeholder={t('briefing.agentRole')} value={a.role} onChange={e => set({ role: e.target.value })} />
-                      <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => setBoard(b => ({ ...b, agents: b.agents.filter(x => x.id !== a.id), tasks: b.tasks.map(x => x.agentId === a.id ? { ...x, agentId: '' } : x) }))}><Trash2 className="size-4" /></Button>
+                      <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => updateBoard(b => ({ ...b, agents: b.agents.filter(x => x.id !== a.id), tasks: b.tasks.map(x => x.agentId === a.id ? { ...x, agentId: '' } : x) }))}><Trash2 className="size-4" /></Button>
                     </li>
                   )
                 })}
               </ul>
               <form
                 className="flex gap-2"
-                onSubmit={e => { e.preventDefault(); const name = newAgent.trim(); if (!name) return; setBoard(b => ({ ...b, agents: [...b.agents, { id: newId(), name, role: '' }] })); setNewAgent('') }}
+                onSubmit={e => { e.preventDefault(); const name = newAgent.trim(); if (!name) return; updateBoard(b => ({ ...b, agents: [...b.agents, { id: newId(), name, role: '' }] })); setNewAgent('') }}
               >
                 <Input value={newAgent} onChange={e => setNewAgent(e.target.value)} placeholder={t('briefing.agentName')} aria-label={t('briefing.agentName')} />
                 <Button type="submit" size="sm" variant="secondary" disabled={!newAgent.trim()}><Plus className="size-4" />{t('briefing.addAgent')}</Button>
@@ -630,12 +743,12 @@ export default function BriefingPage() {
                       aria-label={t('briefing.assignTo')}
                       className="h-7 w-24 shrink-0 rounded-md border border-input bg-transparent px-1 text-xs text-slate-400"
                       value={task.agentId}
-                      onChange={e => setBoard(b => ({ ...b, tasks: b.tasks.map(x => x.id === task.id ? { ...x, agentId: e.target.value, updatedAt: Date.now() } : x) }))}
+                      onChange={e => updateBoard(b => ({ ...b, tasks: b.tasks.map(x => x.id === task.id ? { ...x, agentId: e.target.value, updatedAt: Date.now() } : x) }))}
                     >
                       <option value="" className="bg-slate-900">{t('briefing.unassigned')}</option>
                       {board.agents.map(a => <option key={a.id} value={a.id} className="bg-slate-900">{a.name}</option>)}
                     </select>
-                    <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => setBoard(b => ({ ...b, tasks: b.tasks.filter(x => x.id !== task.id) }))}><Trash2 className="size-4" /></Button>
+                    <Button size="icon-sm" variant="ghost" aria-label={t('briefing.remove')} onClick={() => updateBoard(b => ({ ...b, tasks: b.tasks.filter(x => x.id !== task.id) }))}><Trash2 className="size-4" /></Button>
                   </li>
                 ))}
               </ul>
@@ -645,7 +758,7 @@ export default function BriefingPage() {
                   e.preventDefault()
                   const title = newTask.title.trim()
                   if (!title) return
-                  setBoard(b => ({ ...b, tasks: [...b.tasks, { id: newId(), title, agentId: b.agents.some(a => a.id === newTask.agentId) ? newTask.agentId : '', status: 'todo', updatedAt: Date.now() }] }))
+                  updateBoard(b => ({ ...b, tasks: [...b.tasks, { id: newId(), title, agentId: b.agents.some(a => a.id === newTask.agentId) ? newTask.agentId : '', status: 'todo', updatedAt: Date.now() }] }))
                   setNewTask(n => ({ ...n, title: '' }))
                 }}
               >

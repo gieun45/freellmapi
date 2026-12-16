@@ -16,7 +16,7 @@ import {
 } from './briefing'
 
 const board: Board = {
-  metrics: [{ id: 'mrr', label: 'MRR', value: 2500, target: 10000, prefix: '$' }],
+  metrics: [{ id: 'mrr', label: 'MRR', value: 2500, target: 10000, prefix: '$', higherIsBetter: true, history: [{ day: '2026-12-15', value: 2000 }] }],
   agents: [
     { id: 'a', name: 'Sales', role: 'Leads' },
     { id: 'b', name: 'Ops', role: '' },
@@ -26,6 +26,7 @@ const board: Board = {
     { id: '2', title: 'Fix quota', agentId: 'b', status: 'blocked', updatedAt: 0 },
     { id: '3', title: 'Write post', agentId: '', status: 'done', updatedAt: 0 },
   ],
+  doneHistory: [{ day: '2026-12-15', value: 0 }],
 }
 
 describe('parseBoard', () => {
@@ -45,7 +46,7 @@ describe('parseBoard', () => {
       ],
     })
     const b = parseBoard(raw)
-    expect(b.metrics).toEqual([{ id: 'x', label: 'X', value: 0, target: 0, prefix: '' }])
+    expect(b.metrics).toEqual([{ id: 'x', label: 'X', value: 0, target: 0, prefix: '', higherIsBetter: true, history: [] }])
     expect(b.tasks.map(t => [t.agentId, t.status])).toEqual([['a', 'done'], ['', 'todo']])
   })
 })
@@ -105,7 +106,7 @@ describe('layoutGraph', () => {
   })
 
   it('is just the core for an empty board', () => {
-    expect(layoutGraph({ metrics: [], agents: [], tasks: [] }, 100, 100, 'C').nodes).toHaveLength(1)
+    expect(layoutGraph({ metrics: [], agents: [], tasks: [], doneHistory: [] }, 100, 100, 'C').nodes).toHaveLength(1)
   })
 })
 
@@ -117,17 +118,17 @@ describe('buildBriefingSystemPrompt', () => {
       language: 'ko-KR',
       board,
       systems: [{ name: 'groq', level: 'ok', healthy: 2, total: 2 }],
-      gateway: { up: true, requests24h: 42, successRate24h: 97.4, p50LatencyMs: 812 },
+      gateway: { up: true, requests24h: 42, successRate24h: 97.4, p50LatencyMs: 812, requestsPrev24h: 30 },
       now: new Date(2026, 11, 16, 9, 5),
     })
     expect(p).toContain('You are Zero')
     expect(p).toContain('for Kim')
     expect(p).toContain('ko-KR')
-    expect(p).toContain('- MRR: $2500 / target $10000 (25%)')
-    expect(p).toContain('- TASKS: 1/3 done, 1 running, 1 blocked, 0 to do')
+    expect(p).toContain('- MRR: $2500 / target $10000 (25%), +500 (+25%) since 2026-12-15')
+    expect(p).toContain('- TASKS: 1/3 done, 1 running, 1 blocked, 0 to do, +1 done since 2026-12-15')
     expect(p).toContain('- [blocked] Fix quota — Ops')
     expect(p).toContain('- [done] Write post — unassigned')
-    expect(p).toContain('- Requests in last 24h: 42, 97% success, p50 812 ms')
+    expect(p).toContain('- Requests in last 24h: 42, 97% success, p50 812 ms, previous 24h 30')
     expect(p).toContain('- groq: ok (2/2 keys healthy)')
     expect(p).toContain('2026-12-16')
   })
@@ -141,13 +142,13 @@ describe('defaults and follow-ups', () => {
   })
 
   it('uses the given fallback for a missing board', () => {
-    const fallback = { metrics: [], agents: [], tasks: [] }
+    const fallback = { metrics: [], agents: [], tasks: [], doneHistory: [] }
     expect(parseBoard(null, () => fallback)).toBe(fallback)
     expect(parseBoard('[]', () => fallback)).toBe(fallback)
   })
 
   it('puts task labels on the outward side', () => {
-    const g = layoutGraph({ metrics: [], agents: [{ id: 'a', name: 'A', role: '' }, { id: 'b', name: 'B', role: '' }], tasks: [
+    const g = layoutGraph({ metrics: [], doneHistory: [], agents: [{ id: 'a', name: 'A', role: '' }, { id: 'b', name: 'B', role: '' }], tasks: [
       { id: 'top', title: 'x', agentId: 'a', status: 'todo', updatedAt: 0 },
       { id: 'bottom', title: 'y', agentId: 'b', status: 'todo', updatedAt: 0 },
     ] }, 800, 600, 'C')

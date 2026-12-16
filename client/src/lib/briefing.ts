@@ -5,6 +5,7 @@
 // /v1/chat/completions. Nothing here touches the DOM, so it is unit-tested.
 
 import { formatNow } from '@/lib/assistant'
+import { dayDelta, dayKey, type Delta } from '@/lib/briefing-trends'
 
 export const BRIEFING_BOARD_KEY = 'briefing.board'
 
@@ -19,6 +20,16 @@ export interface BoardMetric {
   target: number
   /** Shown before the number, such as `$` or `₩`. */
   prefix: string
+  /** Whether a rise is good news (MRR) or bad (churn); colours the delta. */
+  higherIsBetter: boolean
+  /** One value per local day, oldest first, for the delta and sparkline. */
+  history: DayValue[]
+}
+
+export interface DayValue {
+  /** Local calendar day, `YYYY-MM-DD`. */
+  day: string
+  value: number
 }
 
 export interface BoardAgent {
@@ -39,6 +50,8 @@ export interface Board {
   metrics: BoardMetric[]
   agents: BoardAgent[]
   tasks: BoardTask[]
+  /** Tasks done at the end of each local day, oldest first. */
+  doneHistory: DayValue[]
 }
 
 /** The seed board's wording, so a first visit reads in the user's language. */
@@ -65,9 +78,10 @@ export function defaultBoard(text: DefaultBoardText = DEFAULT_BOARD_TEXT_EN, now
   const agents = text.agents.map(([name, role], i) => ({ id: `agent-${i + 1}`, name, role }))
   return {
     metrics: [
-      { id: 'mrr', label: 'MRR', value: 0, target: 10000, prefix: '$' },
-      { id: 'leads', label: 'LEADS', value: 0, target: 50, prefix: '' },
+      { id: 'mrr', label: 'MRR', value: 0, target: 10000, prefix: '$', higherIsBetter: true, history: [] },
+      { id: 'leads', label: 'LEADS', value: 0, target: 50, prefix: '', higherIsBetter: true, history: [] },
     ],
+    doneHistory: [],
     agents,
     tasks: text.tasks.map(([title, agentIndex, status], i) => ({
       id: `task-${i + 1}`, title, agentId: agents[agentIndex]?.id ?? '', status, updatedAt: now,
@@ -92,7 +106,11 @@ export function parseBoard(raw: string | null | undefined, fallback: () => Board
   const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[]
   const metrics = arr(value.metrics)
     .filter(m => m && typeof m.id === 'string' && typeof m.label === 'string')
-    .map(m => ({ id: str(m.id), label: str(m.label), value: num(m.value), target: num(m.target), prefix: str(m.prefix) }))
+    .map(m => ({
+      id: str(m.id), label: str(m.label), value: num(m.value), target: num(m.target), prefix: str(m.prefix),
+      higherIsBetter: m.higherIsBetter !== false,
+      history: parseDays(m.history),
+    }))
   const agents = arr(value.agents)
     .filter(a => a && typeof a.id === 'string' && typeof a.name === 'string')
     .map(a => ({ id: str(a.id), name: str(a.name), role: str(a.role) }))
@@ -107,7 +125,19 @@ export function parseBoard(raw: string | null | undefined, fallback: () => Board
       status: (TASK_STATUSES as readonly string[]).includes(str(t.status)) ? t.status as TaskStatus : 'todo',
       updatedAt: num(t.updatedAt),
     }))
-  return { metrics, agents, tasks }
+  return { metrics, agents, tasks, doneHistory: parseDays(value.doneHistory) }
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/
+
+/** Valid day entries only, one per day (the last wins), oldest first. */
+export function parseDays(v: unknown): DayValue[] {
+  if (!Array.isArray(v)) return []
+  const byDay = new Map<string, number>()
+  for (const e of v as Record<string, unknown>[]) {
+    if (e && typeof e.day === 'string' && DAY_RE.test(e.day) && typeof e.value === 'number' && Number.isFinite(e.value)) byDay.set(e.day, e.value)
+  }
+  return [...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, value]) => ({ day, value }))
 }
 
 export function nextStatus(s: TaskStatus): TaskStatus {
@@ -298,6 +328,7 @@ export interface GatewayStats {
   requests24h?: number
   successRate24h?: number
   p50LatencyMs?: number | null
+  requestsPrev24h?: number
 }
 
 export interface BriefingContext {
@@ -310,9 +341,15 @@ export interface BriefingContext {
   now: Date
 }
 
-function metricLine(m: BoardMetric): string {
+function changeText(d: Delta | null): string {
+  if (!d) return ''
+  const pct = d.pct === null ? '' : ` (${d.pct > 0 ? '+' : ''}${Math.round(d.pct * 10) / 10}%)`
+  return `, ${d.change > 0 ? '+' : ''}${d.change}${pct} since ${d.sinceDay}`
+}
+
+function metricLine(m: BoardMetric, today: string): string {
   const target = m.target > 0 ? ` / target ${m.prefix}${m.target} (${Math.round((m.value / m.target) * 100)}%)` : ''
-  return `- ${m.label}: ${m.prefix}${m.value}${target}`
+  return `- ${m.label}: ${m.prefix}${m.value}${target}${changeText(dayDelta(m.history, m.value, today))}${m.higherIsBetter ? '' : ' (lower is better)'}`
 }
 
 /** A plain-text snapshot of the board, the same facts the screen shows. */
@@ -323,8 +360,11 @@ export function briefingSnapshot(ctx: BriefingContext): string {
   const lines: string[] = []
   lines.push(`Time: ${formatNow(ctx.now)}`)
   lines.push('', 'METRICS')
-  for (const m of board.metrics) lines.push(metricLine(m))
-  lines.push(`- TASKS: ${stats.done}/${stats.total} done, ${stats.running} running, ${stats.blocked} blocked, ${stats.todo} to do`)
+  const today = dayKey(ctx.now)
+  for (const m of board.metrics) lines.push(metricLine(m, today))
+  const doneDelta = dayDelta(board.doneHistory, stats.done, today)
+  const doneChange = doneDelta ? `, ${doneDelta.change > 0 ? '+' : ''}${doneDelta.change} done since ${doneDelta.sinceDay}` : ''
+  lines.push(`- TASKS: ${stats.done}/${stats.total} done, ${stats.running} running, ${stats.blocked} blocked, ${stats.todo} to do${doneChange}`)
   lines.push('', 'AGENTS')
   for (const a of board.agents) {
     lines.push(`- ${a.name}${a.role ? ` (${a.role})` : ''}: ${agentState(a.id, board.tasks)}`)
@@ -339,7 +379,8 @@ export function briefingSnapshot(ctx: BriefingContext): string {
   if (gateway.requests24h !== undefined) {
     const rate = gateway.successRate24h !== undefined && gateway.requests24h > 0 ? `, ${Math.round(gateway.successRate24h)}% success` : ''
     const p50 = gateway.p50LatencyMs ? `, p50 ${Math.round(gateway.p50LatencyMs)} ms` : ''
-    lines.push(`- Requests in last 24h: ${gateway.requests24h}${rate}${p50}`)
+    const vs = gateway.requestsPrev24h !== undefined ? `, previous 24h ${gateway.requestsPrev24h}` : ''
+    lines.push(`- Requests in last 24h: ${gateway.requests24h}${rate}${p50}${vs}`)
   }
   if (systems.length === 0) lines.push('- No provider keys configured')
   for (const s of systems) lines.push(`- ${s.name}: ${s.level} (${s.healthy}/${s.total} keys healthy)`)

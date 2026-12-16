@@ -1476,7 +1476,6 @@
     "unmute": "Read aloud",
     "thinking": "Preparing the briefing…",
     "empty": "Press Brief me for a spoken summary of everything on this screen.",
-    "askPlaceholder": "Ask about the board…",
     "ask": "Ask",
     "failed": "The briefing failed: {reason}",
     "editBoard": "Edit board",
@@ -1527,6 +1526,17 @@
       "task1": "Find 10 new leads",
       "task2": "Draft this week's reel script",
       "task3": "Check API keys and quotas"
-    }
+    },
+    "askBar": "Ask {name} about anything on this board…",
+    "goalProgress": "{name} progress to target",
+    "doneCount": "{count} done",
+    "last24h": "Last 24h",
+    "daysAgo": "{count}d ago",
+    "vsYesterday": "vs yesterday",
+    "vsDay": "vs {day}",
+    "vsPrev24h": "vs previous 24h",
+    "today": "Today",
+    "higherIsBetter": "Higher is better (click to flip)",
+    "lowerIsBetter": "Lower is better (click to flip)"
   }
 }

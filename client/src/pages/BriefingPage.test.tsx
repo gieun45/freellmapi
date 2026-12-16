@@ -4,7 +4,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest'
 import { I18nProvider } from '@/i18n'
-import { BRIEFING_BOARD_KEY, BRIEFING_LAST_KEY } from '@/lib/briefing'
+import { BRIEFING_BOARD_KEY, BRIEFING_LAST_KEY, defaultBoard } from '@/lib/briefing'
+import { dayKey, shiftDay } from '@/lib/briefing-trends'
 import BriefingPage from './BriefingPage'
 
 let root: Root
@@ -13,6 +14,7 @@ let client: QueryClient
 
 beforeAll(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  HTMLElement.prototype.scrollIntoView ??= () => {}
   window.matchMedia ??= vi.fn().mockReturnValue({ matches: false, addEventListener() {}, removeEventListener() {} })
 })
 
@@ -115,7 +117,7 @@ it('streams a briefing built from the board and keeps it for follow-ups', async 
   expect(JSON.parse(localStorage.getItem(BRIEFING_LAST_KEY)!).answer).toBe('Good morning. Sales is finding leads.')
 
   vi.mocked(fetch).mockResolvedValueOnce(sse('Because gemini is down.'))
-  const input = container.querySelector<HTMLInputElement>('input[aria-label="Ask about the board…"]')!
+  const input = container.querySelector<HTMLInputElement>('input[aria-label="Ask Assistant about anything on this board…"]')!
   await act(async () => {
     const setValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
     setValue.call(input, 'Why?')
@@ -136,4 +138,36 @@ it('shows the gateway error instead of a blank briefing', async () => {
   expect(error).toHaveBeenCalledWith('The briefing failed: No keys')
   expect(localStorage.getItem(BRIEFING_LAST_KEY)).toBeNull()
   expect(button('Brief me')).toBeTruthy()
+})
+
+it('shows deltas against yesterday, goal gauges and records today', async () => {
+  const today = dayKey(new Date())
+  const yesterday = shiftDay(today, -1)
+  const board = defaultBoard()
+  board.metrics[0] = { ...board.metrics[0], value: 2500, history: [{ day: shiftDay(today, -3), value: 1000 }, { day: yesterday, value: 2000 }] }
+  board.metrics[1] = { ...board.metrics[1], value: 8, higherIsBetter: false, history: [{ day: yesterday, value: 10 }] }
+  board.doneHistory = [{ day: yesterday, value: 0 }]
+  localStorage.setItem(BRIEFING_BOARD_KEY, JSON.stringify(board))
+  await open()
+
+  const tiles = [...container.querySelectorAll('[role="meter"]')].map(m => m.closest('.rounded-xl')!.textContent)
+  expect(tiles[0]).toContain('$2,500')
+  expect(tiles[0]).toContain('25%vs yesterday')
+  expect(tiles[1]).toContain('20%vs yesterday')
+  expect(tiles[2]).toContain('+1vs yesterday')
+  // Lower-is-better LEADS dropping reads as good news.
+  expect(container.querySelector('.text-emerald-400')).toBeTruthy()
+  const gauge = container.querySelector('[role="meter"]')!
+  expect(gauge.getAttribute('aria-valuenow')).toBe('25')
+  expect(gauge.getAttribute('aria-label')).toBe('MRR progress to target')
+
+  const saved = JSON.parse(localStorage.getItem(BRIEFING_BOARD_KEY)!)
+  expect(saved.metrics[0].history.at(-1)).toEqual({ day: today, value: 2500 })
+  expect(saved.doneHistory.at(-1)).toEqual({ day: today, value: 1 })
+})
+
+it('focuses the pinned ask bar with the slash key', async () => {
+  await open()
+  await act(async () => { document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true })) })
+  expect(document.activeElement?.getAttribute('aria-label')).toBe('Ask Assistant about anything on this board…')
 })
