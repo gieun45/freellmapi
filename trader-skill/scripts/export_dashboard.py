@@ -44,6 +44,7 @@ def main():
         "positions": list(led["positions"].values()), "orders": led["orders"][-50:],
         "journal": stats(led["trades"]), "risk": today_stats(),
         "alerts": c.load_json("alerts_fired.json", [])[-20:], "edge": c.load_json("edge_check.json", None),
+        "earnings": c.load_json("last_earnings.json", []), "sectors": c.load_json("last_sectors.json", None),
     }
     out = st / "dashboard"
     out.mkdir(exist_ok=True)

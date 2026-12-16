@@ -185,3 +185,51 @@ def test_news_lean():
 def test_yahoo_news_shape(fake_yf):
     items = news_monitor.from_yahoo("AAPL")
     assert items and items[0]["source"] == "Fake" and items[0]["url"].startswith("https://")
+
+
+# ------------------------------------------------------- earnings / sectors
+
+import earnings_watch
+import sector_pulse
+
+
+def test_earnings_reaction_day_mapping():
+    idx = pd.bdate_range("2026-10-01", periods=40)
+    close = np.full(40, 100.0)
+    df = pd.DataFrame({"Open": close, "High": close * 1.01, "Low": close * 0.99, "Close": close, "Volume": 1}, index=idx)
+    df.loc[pd.Timestamp("2026-10-16"), ["Open", "High", "Low"]] = [110, 112, 108]   # day after an after-close report
+    df.loc[pd.Timestamp("2026-11-03"), ["Open", "High", "Low"]] = [95, 96, 92]      # same day as a pre-open report
+    after_close = pd.Timestamp("2026-10-15 16:05", tz="America/New_York")
+    before_open = pd.Timestamp("2026-11-03 07:00", tz="America/New_York")
+    m = earnings_watch.earnings_moves(df, [after_close, before_open])
+    assert m["reports_measured"] == 2
+    assert m["median_gap_pct"] == pytest.approx((10 + 5) / 2)
+    assert m["range_multiple"] == pytest.approx(2.0)  # 4% earnings-day range vs a normal 2% day
+
+
+def test_sector_ranking_and_relative_strength(fake_yf):
+    idx = pd.bdate_range("2026-10-01", periods=60)
+    def series(daily):
+        close = 100 * np.cumprod(np.full(60, 1 + daily))
+        return pd.DataFrame({"Open": close, "High": close, "Low": close, "Close": close, "Volume": 1}, index=idx)
+    for etf in sector_pulse.US_SECTORS:
+        fake_yf[(etf, "1d")] = series(0.0)
+    fake_yf[("SPY", "1d")] = series(0.001)
+    fake_yf[("XLK", "1d")] = series(0.004)
+    fake_yf[("XLU", "1d")] = series(-0.003)
+    out = sector_pulse.pulse(False, demo=False)
+    assert out["sectors"][0]["etf"] == "XLK" and out["sectors"][0]["trend"] == "leading"
+    assert out["sectors"][-1]["etf"] == "XLU" and out["sectors"][-1]["trend"] == "lagging"
+    assert out["sectors"][0]["rs_vs_benchmark"]["20d"] > 0
+
+
+def test_earnings_live_shape(fake_yf, monkeypatch):
+    dates = pd.DatetimeIndex([pd.Timestamp.now(tz="America/New_York").normalize() + pd.offsets.BDay(2) + pd.Timedelta(hours=16, minutes=5),
+                              pd.Timestamp("2026-10-15 16:05", tz="America/New_York")])
+    frame = pd.DataFrame({"EPS Estimate": [1.0, 0.9], "Reported EPS": [np.nan, 1.0], "Surprise(%)": [np.nan, 11.1]}, index=dates)
+    import conftest
+    monkeypatch.setattr(conftest.FakeTicker, "get_earnings_dates", lambda self, limit=12: frame, raising=False)
+    fake_yf[("AAPL", "1d")] = c.demo_daily("AAPL")
+    r = earnings_watch.analyse("AAPL", demo=False, warn_days=3)
+    assert r["timing"] == "after the close" and r["trading_days_away"] == 2 and r["warning"]
+    assert r["last_reports"][0]["surprise_pct"] == pytest.approx(11.1) and r["beat_rate_pct"] == 100

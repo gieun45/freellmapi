@@ -37,6 +37,9 @@ def test_full_workflow(tmp_path):
     run("price_alerts.py", "check", "--demo", env=env)
     edge = json.loads(run("edge_check.py", "TSLA", "--demo", "--target", "0.05", "--stop", "1", "--win-rate", "96", "--runs", "4", "--json", env=env))
     assert edge["claimed"]["verdict"] == "DEAD EDGE"
+    run("earnings_watch.py", "TSLA", "NVDA", "--demo", env=env)
+    run("sector_pulse.py", "TSLA", "--demo", env=env)
+    run("sector_pulse.py", "005930.KS", "--demo", env=env)
     path = run("export_dashboard.py", "--demo", env=env).strip().splitlines()[-1]
     assert Path(path).exists() and (Path(path).parent / "data.js").exists()
 

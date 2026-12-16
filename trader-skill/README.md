@@ -1,7 +1,7 @@
 # Trader: a Claude skill pack for day trading
 
-12 Claude skills that each do one job of a day trader, plus a neon dashboard
-that shows all of them on one screen. Built after three reference videos:
+14 Claude skills that each do one job of a day trader, plus a neon dashboard
+that shows all of them on one screen. Built after four reference videos:
 a "Trader" Claude skill pack (scanner, news, entry, exit, 10,000-session
 replays, paper orders), neon "AI trading bot" dashboards, and the "dead edge"
 lesson (a 96% win rate that still loses money).
@@ -26,6 +26,8 @@ lesson (a 96% win rate that still loses money).
 | 10 | `price-alerts` | 가격 위/아래, 시가 범위 이탈, 거래량 급증 알림 |
 | 11 | `trade-journal` | 승률, 손익비(PF), 평균 R, 최대 낙폭, 종목별 성과 + 대시보드 내보내기 |
 | 12 | `edge-check` | "승률의 함정" 검사: 손익분기 승률, 동전 던지기(무작위 진입) 기준선, DEAD EDGE 판정 |
+| 13 | `earnings-watch` | 다음 실적 발표일, 과거 실적일 평균 갭·변동폭, 보유 종목이 실적을 앞두면 경고 |
+| 14 | `sector-pulse` | 섹터 ETF 강약 순위(오늘·5일·20일, S&P 500 대비), 위험 선호/회피 판단, 종목이 섹터와 같은 방향인지 |
 
 All skills share state in `~/.trader-skill/` (watchlist, plans, paper ledger, alerts).
 
@@ -49,9 +51,9 @@ pip install -r requirements.txt
 
 Talk to Claude normally, for example:
 
-1. "오늘 뭐가 움직여? 스캔해줘" → Chart Scanner
+1. "오늘 시장 분위기 어때?" → Sector Pulse, "오늘 뭐가 움직여? 스캔해줘" → Chart Scanner
 2. "상위 5개 관심종목에 넣고 뉴스 확인해줘" → Watchlist, News Monitor
-3. "TSLA 진입 타이밍 알려줘" → Entry Timer
+3. "TSLA 실적 언제야?" → Earnings Watch, "TSLA 진입 타이밍 알려줘" → Entry Timer
 4. "청산 계획 세우고 만 번 시뮬레이션 돌려줘" → Exit Planner, Time Machine
 5. "이 전략 승률 96%라는데 진짜야?" → Edge Check
 6. "리스크 확인하고 모의 주문 넣어줘" → Risk Manager, Position Sizer, Order Executor

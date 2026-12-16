@@ -275,6 +275,8 @@
     ["", `[risk] check passed · open ${(D.positions || []).length} · day P&L ${money(D.risk?.realized_pnl || 0)}`],
     ...(D.orders || []).slice(-3).map(o => [/BUY/.test(o.action) ? "" : "r", `[executor] PAPER ${o.action} ${o.symbol} x${o.shares} @ ${fmt(o.price)}`]),
     ...(D.alerts || []).slice(-3).map(a => ["r", `[alert] ${a.message}`]),
+    ...(D.earnings || []).filter(e => e.warning).map(e => ["r", `[earnings] ${e.symbol} reports ${e.next_earnings} (${e.trading_days_away} trading days)${e.held ? " - HELD" : ""}`]),
+    ...((D.sectors?.sectors || []).slice(0, 3).map((x, i) => ["c", `[sectors] #${i + 1} ${x.sector} ${x["1d_pct"] > 0 ? "+" : ""}${fmt(x["1d_pct"])}% (${x.trend})`])),
     D.edge ? ["r", `[edge-check] win ${fmt(D.edge.claimed?.win_rate_pct ?? D.edge.random_baseline?.win_rate_pct, 1)}% vs needed ${fmt(D.edge.setup.needed_win_rate_pct, 1)}% => ${D.edge.claimed?.verdict || D.edge.random_baseline?.verdict}`] : ["c", "[edge-check] idle"],
   ];
   let li = 0; const term = $("term"), shown = [];
