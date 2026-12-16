@@ -1449,7 +1449,7 @@
   "briefing": {
     "title": "Briefing",
     "description": "Your agents, tasks, metrics and systems on one live screen, read back by your assistant.",
-    "core": "Briefing",
+    "core": "Assistant",
     "graph": "AGENT GRAPH",
     "ofTarget": "of {target} target",
     "taskSummary": "{running} running · {blocked} blocked",
@@ -1485,7 +1485,7 @@
     "metricPrefix": "Prefix",
     "metricValue": "Value",
     "metricTarget": "Target",
-    "metricHint": "Label · prefix · value · target (0 = no target)",
+    "metricHint": "A target of 0 means no target.",
     "addMetric": "Add metric",
     "agentName": "Agent name",
     "agentRole": "Role",
@@ -1494,6 +1494,39 @@
     "assignTo": "Assign to",
     "unassigned": "Unassigned",
     "addTask": "Add task",
-    "remove": "Remove"
+    "remove": "Remove",
+    "tile": {
+      "tasks": "Tasks",
+      "requests": "Requests · 24h"
+    },
+    "panel": {
+      "systems": "Systems",
+      "briefing": "{name} · Briefing",
+      "metrics": "Metrics",
+      "agents": "Agents",
+      "tasks": "Tasks"
+    },
+    "checking": "Checking…",
+    "speaking": "Speaking…",
+    "updatedAt": "Briefed at {time}",
+    "emptyAnswer": "The model returned an empty answer.",
+    "speechFailed": "Voice output failed: {reason}",
+    "emptyBoard": "Add agents and tasks with Edit board.",
+    "reset": "Reset to example",
+    "resetConfirm": "Replace the board?",
+    "newMetric": "NEW",
+    "defaults": {
+      "research": "Research",
+      "researchRole": "Market and competitor research",
+      "content": "Content",
+      "contentRole": "Posts, scripts and edits",
+      "sales": "Sales",
+      "salesRole": "Leads and follow-ups",
+      "ops": "Ops",
+      "opsRole": "Systems and automation",
+      "task1": "Find 10 new leads",
+      "task2": "Draft this week's reel script",
+      "task3": "Check API keys and quotas"
+    }
   }
 }

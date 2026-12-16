@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   agentState,
+  briefingMessages,
+  parseLastBriefing,
   buildBriefingSystemPrompt,
   defaultBoard,
+  fitLabel,
   layoutGraph,
   nextStatus,
   overallLevel,
@@ -127,5 +130,61 @@ describe('buildBriefingSystemPrompt', () => {
     expect(p).toContain('- Requests in last 24h: 42, 97% success, p50 812 ms')
     expect(p).toContain('- groq: ok (2/2 keys healthy)')
     expect(p).toContain('2026-12-16')
+  })
+})
+
+describe('defaults and follow-ups', () => {
+  it('seeds the board from localized text with agents linked to tasks', () => {
+    const b = defaultBoard({ agents: [['리서치', '조사']], tasks: [['할 일', 0, 'running'], ['미배정', 5, 'todo']] }, 1)
+    expect(b.agents).toEqual([{ id: 'agent-1', name: '리서치', role: '조사' }])
+    expect(b.tasks.map(t => [t.title, t.agentId, t.status])).toEqual([['할 일', 'agent-1', 'running'], ['미배정', '', 'todo']])
+  })
+
+  it('uses the given fallback for a missing board', () => {
+    const fallback = { metrics: [], agents: [], tasks: [] }
+    expect(parseBoard(null, () => fallback)).toBe(fallback)
+    expect(parseBoard('[]', () => fallback)).toBe(fallback)
+  })
+
+  it('puts task labels on the outward side', () => {
+    const g = layoutGraph({ metrics: [], agents: [{ id: 'a', name: 'A', role: '' }, { id: 'b', name: 'B', role: '' }], tasks: [
+      { id: 'top', title: 'x', agentId: 'a', status: 'todo', updatedAt: 0 },
+      { id: 'bottom', title: 'y', agentId: 'b', status: 'todo', updatedAt: 0 },
+    ] }, 800, 600, 'C')
+    const top = g.nodes.find(n => n.id === 'task:top')!
+    const bottom = g.nodes.find(n => n.id === 'task:bottom')!
+    expect(top.y).toBeLessThan(300)
+    expect(top.labelDy).toBeLessThan(0)
+    expect(bottom.labelDy).toBeGreaterThan(0)
+  })
+
+  it('carries the previous briefing into a follow-up', () => {
+    expect(briefingMessages('S', 'why?', { question: 'brief', answer: 'A is blocked' }).map(m => m.role))
+      .toEqual(['system', 'user', 'assistant', 'user'])
+    expect(briefingMessages('S', 'brief')).toHaveLength(2)
+  })
+
+  it('reads the last briefing back, rejecting junk', () => {
+    expect(parseLastBriefing(JSON.stringify({ question: 'q', answer: 'a', at: 5 }))).toEqual({ question: 'q', answer: 'a', at: 5 })
+    expect(parseLastBriefing('{"answer":1}')).toBeNull()
+    expect(parseLastBriefing('nope')).toBeNull()
+  })
+
+  it('leaves out the success rate when there were no requests', () => {
+    const p = buildBriefingSystemPrompt({
+      assistantName: '', userName: '', language: 'en', board, systems: [],
+      gateway: { up: true, requests24h: 0, successRate24h: 0 }, now: new Date(),
+    })
+    expect(p).toContain('- Requests in last 24h: 0\n')
+    expect(p).toContain('- No provider keys configured')
+  })
+})
+
+describe('fitLabel', () => {
+  it('keeps short labels and counts Hangul as two cells', () => {
+    expect(fitLabel('Sales', 10)).toBe('Sales')
+    expect(fitLabel('Researching', 10)).toBe('Researchi…')
+    expect(fitLabel('세일즈', 10)).toBe('세일즈')
+    expect(fitLabel('편집자에이전트', 10)).toBe('편집자에…')
   })
 })

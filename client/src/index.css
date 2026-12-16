@@ -196,3 +196,4 @@
 @keyframes briefing-flow { to { stroke-dashoffset: -24; } }
 .briefing-flow { animation: briefing-flow 0.8s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .briefing-flow { animation: none; } }
+.briefing-node:focus-visible .briefing-focus { stroke: #22d3ee; stroke-width: 2; }

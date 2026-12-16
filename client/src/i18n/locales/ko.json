@@ -1449,7 +1449,7 @@
   "briefing": {
     "title": "브리핑",
     "description": "에이전트, 할 일, 지표, 시스템 상태를 한 화면에서 실시간으로 보고 비서가 읽어 줍니다.",
-    "core": "브리핑",
+    "core": "비서",
     "graph": "에이전트 그래프",
     "ofTarget": "목표 {target}",
     "taskSummary": "진행 {running} · 막힘 {blocked}",
@@ -1485,7 +1485,7 @@
     "metricPrefix": "접두어",
     "metricValue": "값",
     "metricTarget": "목표",
-    "metricHint": "이름 · 접두어 · 값 · 목표 (0 = 목표 없음)",
+    "metricHint": "목표를 0으로 두면 목표 없이 표시됩니다.",
     "addMetric": "지표 추가",
     "agentName": "에이전트 이름",
     "agentRole": "역할",
@@ -1494,6 +1494,39 @@
     "assignTo": "담당",
     "unassigned": "미배정",
     "addTask": "할 일 추가",
-    "remove": "삭제"
+    "remove": "삭제",
+    "tile": {
+      "tasks": "할 일",
+      "requests": "요청 · 24시간"
+    },
+    "panel": {
+      "systems": "시스템",
+      "briefing": "{name} · 브리핑",
+      "metrics": "지표",
+      "agents": "에이전트",
+      "tasks": "할 일"
+    },
+    "checking": "확인 중…",
+    "speaking": "읽는 중…",
+    "updatedAt": "{time} 브리핑",
+    "emptyAnswer": "모델이 빈 답변을 보냈습니다.",
+    "speechFailed": "음성 출력에 실패했습니다: {reason}",
+    "emptyBoard": "보드 편집에서 에이전트와 할 일을 추가하세요.",
+    "reset": "예시로 되돌리기",
+    "resetConfirm": "보드를 바꿀까요?",
+    "newMetric": "새 지표",
+    "defaults": {
+      "research": "리서치",
+      "researchRole": "시장·경쟁사 조사",
+      "content": "콘텐츠",
+      "contentRole": "게시물, 대본, 편집",
+      "sales": "세일즈",
+      "salesRole": "리드 발굴과 후속 연락",
+      "ops": "운영",
+      "opsRole": "시스템과 자동화",
+      "task1": "새 리드 10건 찾기",
+      "task2": "이번 주 릴스 대본 쓰기",
+      "task3": "API 키와 사용량 점검"
+    }
   }
 }

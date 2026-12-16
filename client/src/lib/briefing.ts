@@ -41,23 +41,37 @@ export interface Board {
   tasks: BoardTask[]
 }
 
-export function defaultBoard(now = Date.now()): Board {
+/** The seed board's wording, so a first visit reads in the user's language. */
+export interface DefaultBoardText {
+  agents: [name: string, role: string][]
+  tasks: [title: string, agentIndex: number, status: TaskStatus][]
+}
+
+export const DEFAULT_BOARD_TEXT_EN: DefaultBoardText = {
+  agents: [
+    ['Research', 'Market and competitor research'],
+    ['Content', 'Posts, scripts and edits'],
+    ['Sales', 'Leads and follow-ups'],
+    ['Ops', 'Systems and automation'],
+  ],
+  tasks: [
+    ['Find 10 new leads', 2, 'running'],
+    ['Draft this week\'s reel script', 1, 'todo'],
+    ['Check API keys and quotas', 3, 'done'],
+  ],
+}
+
+export function defaultBoard(text: DefaultBoardText = DEFAULT_BOARD_TEXT_EN, now = Date.now()): Board {
+  const agents = text.agents.map(([name, role], i) => ({ id: `agent-${i + 1}`, name, role }))
   return {
     metrics: [
       { id: 'mrr', label: 'MRR', value: 0, target: 10000, prefix: '$' },
       { id: 'leads', label: 'LEADS', value: 0, target: 50, prefix: '' },
     ],
-    agents: [
-      { id: 'research', name: 'Research', role: 'Market and competitor research' },
-      { id: 'content', name: 'Content', role: 'Posts, scripts and edits' },
-      { id: 'sales', name: 'Sales', role: 'Leads and follow-ups' },
-      { id: 'ops', name: 'Ops', role: 'Systems and automation' },
-    ],
-    tasks: [
-      { id: 't1', title: 'Find 10 new leads', agentId: 'sales', status: 'running', updatedAt: now },
-      { id: 't2', title: 'Draft this week\'s reel script', agentId: 'content', status: 'todo', updatedAt: now },
-      { id: 't3', title: 'Check API keys and quotas', agentId: 'ops', status: 'done', updatedAt: now },
-    ],
+    agents,
+    tasks: text.tasks.map(([title, agentIndex, status], i) => ({
+      id: `task-${i + 1}`, title, agentId: agents[agentIndex]?.id ?? '', status, updatedAt: now,
+    })),
   }
 }
 
@@ -70,11 +84,11 @@ function num(v: unknown): number {
 }
 
 /** Reads a saved board, dropping anything malformed instead of failing. */
-export function parseBoard(raw: string | null | undefined): Board {
-  if (!raw) return defaultBoard()
+export function parseBoard(raw: string | null | undefined, fallback: () => Board = () => defaultBoard()): Board {
+  if (!raw) return fallback()
   let value: Partial<Board>
-  try { value = JSON.parse(raw) as Partial<Board> } catch { return defaultBoard() }
-  if (!value || typeof value !== 'object') return defaultBoard()
+  try { value = JSON.parse(raw) as Partial<Board> } catch { return fallback() }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return fallback()
   const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Record<string, unknown>[]
   const metrics = arr(value.metrics)
     .filter(m => m && typeof m.id === 'string' && typeof m.label === 'string')
@@ -175,6 +189,11 @@ export interface GraphNode {
   y: number
   /** Agent state or task status, used for colour. */
   state: AgentState | TaskStatus | 'core'
+  /** Task labels sit outside the ring, on the side facing away from the core. */
+  anchor: 'start' | 'middle' | 'end'
+  /** Label offset from the node centre. */
+  labelDx: number
+  labelDy: number
 }
 
 export interface GraphEdge {
@@ -199,8 +218,8 @@ export function layoutGraph(board: Board, width: number, height: number, coreLab
   const cx = width / 2
   const cy = height / 2
   const r1 = Math.min(width, height) * 0.24
-  const r2 = Math.min(width, height) * 0.43
-  const nodes: GraphNode[] = [{ id: 'core', kind: 'core', label: coreLabel, x: cx, y: cy, state: 'core' }]
+  const r2 = Math.min(width, height) * 0.4
+  const nodes: GraphNode[] = [{ id: 'core', kind: 'core', label: coreLabel, x: cx, y: cy, state: 'core', anchor: 'middle', labelDx: 0, labelDy: 0 }]
   const edges: GraphEdge[] = []
 
   const groups: { id: string; label: string; state: AgentState; tasks: BoardTask[] }[] = board.agents.map(a => ({
@@ -221,19 +240,55 @@ export function layoutGraph(board: Board, width: number, height: number, coreLab
     tasks.forEach((t, i) => {
       const a = tasks.length === 1 ? angle : angle - spread / 2 + (spread * i) / (tasks.length - 1)
       const id = `task:${t.id}`
-      nodes.push({ id, kind: 'task', label: t.title, x: cx + r2 * Math.cos(a), y: cy + r2 * Math.sin(a), state: t.status })
+      const cos = Math.cos(a)
+      const sin = Math.sin(a)
+      // Left or right of the node when the ring runs vertically there, else
+      // above or below, so labels point away from the graph instead of
+      // across the edges.
+      // Centred labels of neighbouring tasks alternate between two rows so
+      // they do not run into each other.
+      const side = Math.abs(cos) > 0.35
+      const row = i % 2 === 0 ? 0 : 16
+      nodes.push({
+        id, kind: 'task', label: t.title, x: cx + r2 * cos, y: cy + r2 * sin, state: t.status,
+        anchor: side ? (cos > 0 ? 'start' : 'end') : 'middle',
+        labelDx: side ? Math.sign(cos) * 16 : 0,
+        labelDy: side ? 4 : (sin > 0 ? 26 + row : -16 - row),
+      })
       edges.push({ from: parent, to: id, active: t.status === 'running' })
     })
   }
 
   groups.forEach((g, i) => {
     const angle = start + step * i
-    nodes.push({ id: g.id, kind: 'agent', label: g.label, x: cx + r1 * Math.cos(angle), y: cy + r1 * Math.sin(angle), state: g.state })
+    nodes.push({ id: g.id, kind: 'agent', label: g.label, x: cx + r1 * Math.cos(angle), y: cy + r1 * Math.sin(angle), state: g.state, anchor: 'middle', labelDx: 0, labelDy: 4 })
     edges.push({ from: 'core', to: g.id, active: g.state === 'working' })
     fan(g.tasks, angle, g.id)
   })
   if (loose.length) fan(loose, start + step * groups.length, 'core')
   return { nodes, edges }
+}
+
+/**
+ * Shortens a label to about `width` monospace cells, counting wide (CJK,
+ * Hangul, emoji) characters as two, so Korean names fit a node as well as
+ * English ones do.
+ */
+export function fitLabel(label: string, width: number): string {
+  const cells = (ch: string) => (/[\u1100-\u115f\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe4f\uff00-\uff60\uffe0-\uffe6]|\p{Extended_Pictographic}/u.test(ch) ? 2 : 1)
+  const chars = [...label]
+  let used = 0
+  for (let i = 0; i < chars.length; i++) {
+    used += cells(chars[i])
+    if (used > width) {
+      // Make room for the ellipsis.
+      let out = chars.slice(0, i)
+      let w = out.reduce((n, c) => n + cells(c), 0)
+      while (out.length && w + 1 > width) { w -= cells(out[out.length - 1]); out = out.slice(0, -1) }
+      return `${out.join('')}…`
+    }
+  }
+  return label
 }
 
 // ── Briefing prompt ────────────────────────────────────────────────────────
@@ -282,7 +337,7 @@ export function briefingSnapshot(ctx: BriefingContext): string {
   lines.push('', 'SYSTEMS')
   lines.push(`- Gateway: ${gateway.up ? 'online' : 'offline'}`)
   if (gateway.requests24h !== undefined) {
-    const rate = gateway.successRate24h !== undefined ? `, ${Math.round(gateway.successRate24h)}% success` : ''
+    const rate = gateway.successRate24h !== undefined && gateway.requests24h > 0 ? `, ${Math.round(gateway.successRate24h)}% success` : ''
     const p50 = gateway.p50LatencyMs ? `, p50 ${Math.round(gateway.p50LatencyMs)} ms` : ''
     lines.push(`- Requests in last 24h: ${gateway.requests24h}${rate}${p50}`)
   }
@@ -305,4 +360,38 @@ export function buildBriefingSystemPrompt(ctx: BriefingContext): string {
     'DASHBOARD SNAPSHOT',
     briefingSnapshot(ctx),
   ].join('\n')
+}
+
+/**
+ * The request messages: the snapshot as the system prompt, then, for a
+ * follow-up question, the briefing the user is looking at, so "why is that
+ * blocked?" has something to refer to.
+ */
+export function briefingMessages(system: string, userText: string, previous?: { question: string; answer: string }): { role: string; content: string }[] {
+  const out = [{ role: 'system', content: system }]
+  if (previous?.answer.trim()) {
+    out.push({ role: 'user', content: previous.question }, { role: 'assistant', content: previous.answer })
+  }
+  out.push({ role: 'user', content: userText })
+  return out
+}
+
+// ── Last briefing ──────────────────────────────────────────────────────────
+
+export const BRIEFING_LAST_KEY = 'briefing.last'
+
+export interface LastBriefing {
+  question: string
+  answer: string
+  at: number
+}
+
+export function parseLastBriefing(raw: string | null | undefined): LastBriefing | null {
+  if (!raw) return null
+  try {
+    const v = JSON.parse(raw) as LastBriefing
+    return v && typeof v.question === 'string' && typeof v.answer === 'string' && typeof v.at === 'number' ? v : null
+  } catch {
+    return null
+  }
 }
