@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JARVIS · 핸즈프리</title>
+<style>
+  :root { --cyan:#3ff0ff; --dim:#0d2a33; --bg:#03080c; --text:#cfefff; --red:#ff4d5e; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:radial-gradient(circle at 50% 35%, #08202a 0%, var(--bg) 60%);
+         color:var(--text); font-family:system-ui, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+         display:flex; flex-direction:column; align-items:center; }
+  header { width:100%; max-width:760px; display:flex; justify-content:space-between; align-items:center; padding:18px 20px 0; }
+  h1 { font-size:15px; letter-spacing:.4em; color:var(--cyan); margin:0; font-weight:600; }
+  #clock { font-variant-numeric:tabular-nums; color:var(--red); font-size:14px; letter-spacing:.1em; }
+  #ring-wrap { position:relative; width:240px; height:240px; margin:34px 0 10px; cursor:pointer; }
+  .ring { position:absolute; inset:0; border-radius:50%; border:2px solid var(--cyan); opacity:.25; }
+  #core { position:absolute; inset:38px; border-radius:50%; border:3px solid var(--cyan);
+          box-shadow:0 0 22px var(--cyan), inset 0 0 22px var(--cyan); transition:transform .08s, box-shadow .2s; }
+  #ring2 { inset:16px; border-style:dashed; animation:spin 18s linear infinite; }
+  #ring3 { inset:-6px; opacity:.12; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  body.thinking #ring2 { animation-duration:2.5s; opacity:.6; }
+  body.speaking #core { box-shadow:0 0 44px var(--cyan), inset 0 0 36px var(--cyan); }
+  body.off #core { border-color:#2a4a55; box-shadow:none; }
+  #status { font-size:18px; min-height:28px; text-align:center; }
+  #hint { font-size:13px; opacity:.6; text-align:center; margin:4px 16px 0; min-height:18px; }
+  #interim { font-size:14px; color:var(--cyan); opacity:.75; min-height:20px; margin-top:6px; text-align:center; padding:0 16px; }
+  #log { width:100%; max-width:760px; padding:10px 20px 40px; display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 14px; border-radius:12px; max-width:85%; line-height:1.5; font-size:15px; }
+  .me { align-self:flex-end; background:#0f3340; }
+  .jarvis { align-self:flex-start; background:#081a22; border:1px solid var(--dim); }
+  .err { align-self:center; color:var(--red); font-size:13px; }
+  #controls { display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin:16px 0 4px; font-size:13px; }
+  #controls label, #controls button { background:#06161d; border:1px solid var(--dim); color:var(--text);
+          padding:7px 12px; border-radius:999px; cursor:pointer; font:inherit; }
+  #controls button:hover { border-color:var(--cyan); }
+  select { background:transparent; color:var(--text); border:none; font:inherit; }
+</style>
+</head>
+<body class="off">
+<header><h1>J.A.R.V.I.S</h1><div id="clock"></div></header>
+
+<div id="ring-wrap" title="눌러서 시작 / 정지">
+  <div class="ring" id="ring3"></div><div class="ring" id="ring2"></div><div id="core"></div>
+</div>
+<div id="status">원을 한 번 누르면 시작합니다</div>
+<div id="hint">그 다음부터는 버튼 없이 그냥 말씀하세요.</div>
+<div id="interim"></div>
+
+<div id="controls">
+  <label><input type="checkbox" id="wake"> "자비스"라고 부를 때만 대답</label>
+  <label>음성 인식 <select id="engine">
+    <option value="browser">브라우저 (Chrome/Edge/Safari)</option>
+    <option value="server">서버 STT (Whisper, 모든 브라우저)</option>
+  </select></label>
+  <button id="reset">대화 초기화</button>
+  <button id="call">📞 나에게 전화 테스트</button>
+</div>
+
+<div id="log"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const WAKE = /(자비스|쟈비스|jarvis)[,.!?\s]*/i;
+  const FOLLOW_UP_MS = 20000;   // after a wake word, keep talking without it
+  const session = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random())).slice(0, 32);
+  let lang = "ko-KR";
+  let running = false, busy = false, speaking = false, awakeUntil = 0;
+  let recognizer = null, vad = null;
+
+  $("engine").value = localStorage.getItem("jv.engine") || (SR ? "browser" : "server");
+  $("wake").checked = localStorage.getItem("jv.wake") === "1";
+  if (!SR) $("engine").querySelector('[value="browser"]').disabled = true;
+
+  setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString("ko-KR", { hour12:false }); }, 1000);
+
+  function setState(cls, text, hint) {
+    document.body.className = cls;
+    $("status").textContent = text;
+    if (hint !== undefined) $("hint").textContent = hint;
+  }
+  function idle() {
+    if (!running) return setState("off", "대기 중", "원을 누르면 다시 듣기 시작합니다.");
+    const wakeOn = $("wake").checked && Date.now() > awakeUntil;
+    setState("listening", "듣고 있습니다", wakeOn ? '"자비스, ..." 하고 불러 주세요.' : "그냥 말씀하세요.");
+  }
+  function addMsg(cls, text) {
+    const d = document.createElement("div");
+    d.className = "msg " + cls; d.textContent = text;
+    $("log").prepend(d);
+  }
+
+  // ---------------------------------------------------------------- speech out
+  function pickVoice() {
+    const voices = speechSynthesis.getVoices();
+    return voices.find(v => v.lang === lang && /google|yuna|sora|heami|neural/i.test(v.name))
+        || voices.find(v => v.lang && v.lang.startsWith(lang.slice(0, 2)));
+  }
+  function speak(text) {
+    return new Promise((resolve) => {
+      if (!("speechSynthesis" in window)) return resolve();
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = lang; u.rate = 1.05;
+      const v = pickVoice(); if (v) u.voice = v;
+      let pulse;
+      u.onstart = () => { pulse = setInterval(() => { $("core").style.transform = `scale(${1 + Math.random() * 0.07})`; }, 90); };
+      u.onend = u.onerror = () => { clearInterval(pulse); $("core").style.transform = ""; resolve(); };
+      speechSynthesis.speak(u);
+    });
+  }
+
+  // ---------------------------------------------------------------- brain
+  async function handleUtterance(raw) {
+    let text = raw.trim();
+    if (!text || busy) return;
+    if ($("wake").checked) {
+      const awake = Date.now() < awakeUntil;
+      if (!WAKE.test(text) && !awake) return;          // ignore background talk
+      text = text.replace(WAKE, "").trim();
+      if (!text) { awakeUntil = Date.now() + FOLLOW_UP_MS; await say("네, 보스."); return; }
+    }
+    busy = true;
+    addMsg("me", raw);
+    setState("thinking", "생각 중...", "");
+    try {
+      const r = await fetch("/api/chat", { method:"POST", headers:{ "Content-Type":"application/json" },
+                                           body: JSON.stringify({ session, text }) });
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error || r.statusText);
+      addMsg("jarvis", data.reply);
+      await say(data.reply);
+      awakeUntil = Date.now() + FOLLOW_UP_MS;
+    } catch (e) {
+      addMsg("err", "오류: " + e.message);
+      await say("죄송합니다, 두뇌 서버에 연결하지 못했습니다.");
+    } finally { busy = false; idle(); }
+  }
+
+  async function say(text) {
+    speaking = true;
+    pauseListening();                       // don't let Jarvis hear itself
+    setState("speaking", "말하는 중", "");
+    await speak(text);
+    speaking = false;
+    if (running) resumeListening();
+    idle();
+  }
+
+  // ---------------------------------------------------------------- engine 1: Web Speech
+  function startBrowserEngine() {
+    recognizer = new SR();
+    recognizer.lang = lang; recognizer.continuous = true; recognizer.interimResults = true;
+    recognizer.onresult = (ev) => {
+      let interim = "";
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const res = ev.results[i];
+        if (res.isFinal) { $("interim").textContent = ""; handleUtterance(res[0].transcript); }
+        else interim += res[0].transcript;
+      }
+      if (interim) $("interim").textContent = interim;
+    };
+    recognizer.onerror = (ev) => {
+      if (ev.error === "not-allowed" || ev.error === "service-not-allowed") {
+        addMsg("err", "마이크 권한이 필요합니다."); stop();
+      }
+    };
+    // Browsers end recognition after silence; restart so it never needs a button.
+    recognizer.onend = () => { if (running && !speaking) try { recognizer.start(); } catch (_) {} };
+    recognizer.start();
+  }
+
+  // ---------------------------------------------------------------- engine 2: VAD + server STT
+  async function startServerEngine() {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } });
+    const ctx = new AudioContext();
+    const analyser = ctx.createAnalyser(); analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find(m => MediaRecorder.isTypeSupported(m)) || "";
+    let noise = 0.01, recorder = null, chunks = [], startedAt = 0, lastVoice = 0;
+    vad = { stream, ctx, paused:false, timer:null };
+
+    vad.timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0; for (const x of buf) sum += x * x;
+      const rms = Math.sqrt(sum / buf.length), now = performance.now();
+      if (vad.paused || busy) { if (recorder) { recorder.onstop = null; recorder.stop(); recorder = null; } return; }
+      const loud = rms > Math.max(0.02, noise * 3);
+      if (!loud && !recorder) noise = noise * 0.95 + rms * 0.05;   // track background noise
+      $("core").style.transform = `scale(${1 + Math.min(rms * 4, 0.15)})`;
+      if (loud) {
+        lastVoice = now;
+        if (!recorder) {
+          chunks = []; startedAt = now;
+          recorder = new MediaRecorder(stream, mime ? { mimeType:mime } : undefined);
+          recorder.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+          recorder.onstop = () => {
+            const dur = lastVoice - startedAt;
+            if (dur > 350) sendAudio(new Blob(chunks, { type: recorder_mime }));
+          };
+          const recorder_mime = (mime || "audio/webm").split(";")[0];
+          recorder.start();
+          $("interim").textContent = "🎙️ ...";
+        }
+      } else if (recorder && now - lastVoice > 900) {   // 0.9s of silence = end of sentence
+        recorder.stop(); recorder = null; $("interim").textContent = "";
+      }
+    }, 50);
+  }
+  async function sendAudio(blob) {
+    try {
+      $("interim").textContent = "받아 적는 중...";
+      const r = await fetch("/api/transcribe", { method:"POST", headers:{ "Content-Type": blob.type }, body: blob });
+      const data = await r.json();
+      $("interim").textContent = "";
+      if (!r.ok) throw new Error(data.error || r.statusText);
+      if (data.text) handleUtterance(data.text);
+    } catch (e) { addMsg("err", "음성 인식 오류: " + e.message); }
+  }
+
+  // ---------------------------------------------------------------- control
+  function pauseListening() {
+    if (recognizer) try { recognizer.abort(); } catch (_) {}
+    if (vad) vad.paused = true;
+  }
+  function resumeListening() {
+    if (recognizer) try { recognizer.start(); } catch (_) {}
+    if (vad) setTimeout(() => { if (vad) vad.paused = false; }, 250);
+  }
+  async function start() {
+    running = true;
+    speechSynthesis && speechSynthesis.getVoices();
+    try {
+      if ($("engine").value === "browser" && SR) startBrowserEngine(); else await startServerEngine();
+      localStorage.setItem("jv.autostart", "1");
+      idle();
+    } catch (e) { addMsg("err", "마이크를 켤 수 없습니다: " + e.message); stop(); }
+  }
+  function stop() {
+    running = false;
+    if (recognizer) { recognizer.onend = null; try { recognizer.abort(); } catch (_) {} recognizer = null; }
+    if (vad) { clearInterval(vad.timer); vad.stream.getTracks().forEach(t => t.stop()); vad.ctx.close(); vad = null; }
+    speechSynthesis && speechSynthesis.cancel();
+    localStorage.setItem("jv.autostart", "0");
+    $("interim").textContent = "";
+    idle();
+  }
+
+  $("ring-wrap").onclick = () => (running ? stop() : start());
+  $("engine").onchange = () => { localStorage.setItem("jv.engine", $("engine").value); if (running) { stop(); start(); } };
+  $("wake").onchange = () => { localStorage.setItem("jv.wake", $("wake").checked ? "1" : "0"); idle(); };
+  $("reset").onclick = async () => {
+    await fetch("/api/reset", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ session }) });
+    $("log").innerHTML = "";
+  };
+  $("call").onclick = async () => {
+    const reason = prompt("자비스가 전화해서 처음에 할 말", "보스, 테스트 전화입니다. 잘 들리시면 아무 말이나 해 보세요.");
+    if (reason === null) return;
+    const r = await fetch("/api/call", { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ reason, force:true }) });
+    const data = await r.json();
+    addMsg(r.ok ? "jarvis" : "err", r.ok ? "📞 전화 거는 중입니다." : "전화 실패: " + data.error);
+  };
+
+  fetch("/api/config").then(r => r.json()).then(cfg => {
+    lang = cfg.language || lang;
+    if (!cfg.phone.configured) $("call").title = "전화 설정 필요: " + cfg.phone.missing.join(", ");
+  }).catch(() => {});
+
+  // If the mic was on last time, try to resume without a click (works once permission is granted).
+  if (localStorage.getItem("jv.autostart") === "1" && navigator.permissions) {
+    navigator.permissions.query({ name:"microphone" }).then(p => { if (p.state === "granted") start(); }).catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
